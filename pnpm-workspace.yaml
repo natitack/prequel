@@ -1,0 +1,17 @@
+# Workspace roles: AGENTS.md's Workspace Structure table.
+packages:
+  - 'workers/*'
+  - 'packages/*'
+  - 'lab/*'
+  - 'scripts'
+
+# `pnpm run` never installs, so oracles and hooks stay read-only.
+verifyDepsBeforeRun: false
+
+# A release younger than this many minutes is not installed: a bad publish is usually pulled first.
+minimumReleaseAge: 10080
+
+# `true` runs a dependency's build script, `false` records a refusal; no entry fails the install.
+allowBuilds:
+  esbuild: true
+  workerd: true

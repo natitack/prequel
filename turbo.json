@@ -1,0 +1,88 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "agentGuidance": false,
+  "globalDependencies": ["**/.env.*local"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "src/**",
+        "tsconfig*.json",
+        "package.json",
+        "wrangler.toml",
+        "wrangler.jsonc",
+        "index.html",
+        "public/**",
+        "vite.config.ts"
+      ],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "src/**",
+        "test/**",
+        "worker/**",
+        "web/**",
+        "index.html",
+        "vitest.config*.ts",
+        "wrangler.toml",
+        "wrangler.jsonc",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": []
+    },
+    "test:coverage": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "src/**",
+        "test/**",
+        "worker/**",
+        "vitest.config*.ts",
+        "wrangler.toml",
+        "wrangler.jsonc",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": ["coverage/**"]
+    },
+    "test:react:coverage": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "src/**",
+        "test/**",
+        "web/**",
+        "index.html",
+        "vitest.config*.ts",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": ["coverage-react/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "src/**",
+        "test/**",
+        "worker/**",
+        "bench/**",
+        "e2e/**",
+        "functions/**",
+        "fixtures/**",
+        "previews/**",
+        "screens/**",
+        "types/**",
+        "web/**",
+        "*.config*.ts",
+        "tsconfig*.json",
+        "package.json"
+      ],
+      "outputs": []
+    }
+  }
+}

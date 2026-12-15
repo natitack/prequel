@@ -1,0 +1,30 @@
+#!/bin/sh
+# Provisions any new worktree, however made: a plain `git worktree add` leaves no node_modules.
+# Detached under setsid: an editor giving up on git cannot kill it. docs/zed.md#worktrees
+# Unset git's local env first, or worktree-init.sh's git calls hit this hook's repository.
+
+[ "$1" = "0000000000000000000000000000000000000000" ] || exit 0
+[ -z "${PREQUEL_WORKTREE_NEW:-}" ] || exit 0
+[ -f scripts/dev/worktree-init.sh ] && [ -f scripts/lib/worktree.sh ] || exit 0
+
+# Both sides resolved: the root may be a symlink, and a spelled path never matches `pwd -P`.
+tree=$(pwd -P)
+root=$(bash -c '. scripts/lib/worktree.sh && cd "$(wt_worktree_root)" && pwd -P' 2>/dev/null) || exit 0
+case "$tree" in
+  "$root"/*) ;;
+  *) exit 0 ;;
+esac
+
+name=$(bash -c '. scripts/lib/worktree.sh && wt_name "$1"' _ "$tree" 2>/dev/null) || name=
+[ -n "$name" ] || name=$(basename "$tree")
+log="${XDG_CACHE_HOME:-$HOME/.cache}/prequel/worktree-init/$name.log"
+mkdir -p "$(dirname "$log")"
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+detach=$(command -v setsid) || detach=
+$detach nohup bash scripts/dev/worktree-init.sh >"$log" 2>&1 </dev/null &
+echo "post-checkout: provisioning this worktree in the background; log: $log" >&2
+
+if [ "${PREQUEL_WORKTREE_SWEEP:-1}" != 0 ] && [ -f scripts/dev/worktree-prune.sh ]; then
+  $detach nohup bash scripts/dev/worktree-prune.sh --auto >/dev/null 2>&1 </dev/null &
+fi

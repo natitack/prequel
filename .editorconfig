@@ -1,0 +1,26 @@
+root = true
+
+[*]
+indent_style = space
+indent_size = 2
+end_of_line = lf
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.md]
+trim_trailing_whitespace = false
+
+[Makefile]
+indent_style = tab
+
+# gofmt's own layout: `go:verify` fails a file an editor re-indented with spaces.
+[{*.go,go.mod,go.sum}]
+indent_style = tab
+indent_size = 4
+
+# A golden file is a program's exact output, trailing spaces included, and the
+# Go suite compares it byte for byte: an editor leaves it as it was written.
+[*.golden]
+trim_trailing_whitespace = false
+insert_final_newline = false

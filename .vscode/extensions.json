@@ -1,0 +1,24 @@
+{
+  // Recommendations for a checkout opened WITHOUT the dev container. The
+  // container installs the same set itself, from customizations.vscode.extensions
+  // in .devcontainer/devcontainer.json.
+  //
+  // This file exists because "unwantedExtensions" inside devcontainer.json is not
+  // a real property — devcontainers/spec#486 is still open — so the three entries
+  // the wrapper repo carried there never did anything. "unwantedRecommendations"
+  // here is real, and it is honoured in both cases.
+  "recommendations": [
+    "anthropic.claude-code",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "vitest.explorer",
+    "golang.go",
+    "cloudflare.cloudflare-workers-bindings-extension",
+    "usernamehw.errorlens",
+    "yoavbls.pretty-ts-errors",
+    "christian-kohler.path-intellisense",
+    "ms-vscode-remote.remote-containers"
+  ],
+  "unwantedRecommendations": ["github.copilot", "github.copilot-chat", "eamodio.gitlens"]
+}

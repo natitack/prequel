@@ -1,0 +1,345 @@
+#!/bin/sh
+# shellcheck shell=bash
+# Pre-push gate, bounded to a 240s ceiling. A check runs here only when its local cost is worth
+# its catch rate (docs/pre-push-gate.md#the-rule-that-decides-what-is-local).
+# Knobs: PREPUSH_DEADLINE_S=<n>, PREPUSH_OFF=1, PREPUSH_IGNORE_LOAD=1.
+
+if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
+set -uo pipefail
+
+# Runs the hook of the tree being pushed: a relative core.hooksPath resolves in the wrong checkout.
+# docs/multi-agent-workflow.md#which-hook-actually-runs
+case $0 in */*) prepush_self=${0%/*} ;; *) prepush_self=. ;; esac
+prepush_self=$(cd -- "$prepush_self" 2>/dev/null && pwd -P) || prepush_self=
+prepush_top=$(git rev-parse --show-toplevel 2>/dev/null) || prepush_top=
+prepush_want=
+[ -n "$prepush_top" ] && { prepush_want=$(cd -- "$prepush_top/.husky" 2>/dev/null && pwd -P) || prepush_want=; }
+if [ -n "$prepush_self" ] && [ -n "$prepush_want" ] && [ "$prepush_self" != "$prepush_want" ]; then
+  echo "⚠️  pre-push: git resolved this hook inside ${prepush_self%/.husky}"
+  echo "    but this push is for  $prepush_top"
+  echo "    (relative core.hooksPath resolved against the wrong checkout)"
+  if [ -n "${PREPUSH_REEXEC_FROM:-}" ]; then
+    echo "    already handed off once — running in place to avoid a loop."
+  elif [ ! -r "$prepush_want/pre-push" ]; then
+    echo "    $prepush_want/pre-push is missing or unreadable — running in place."
+  else
+    echo "    → re-executing $prepush_want/pre-push"
+    export PREPUSH_REEXEC_FROM="${prepush_self%/.husky}"
+    exec bash "$prepush_want/pre-push" "$@"
+  fi
+fi
+unset prepush_self prepush_top prepush_want
+REEXEC_FROM="${PREPUSH_REEXEC_FROM:-}"; REEXEC_FROM="${REEXEC_FROM##*/}"
+
+# 4, not 3: pre-push-report.mjs gates the `reexec` rate on version >= 4.
+HOOK_VERSION=4
+TOTAL_START=$(date +%s)
+GLOBAL_DEADLINE_S="${PREPUSH_DEADLINE_S:-240}"
+RUN_ID=$(od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n' || echo "$$")
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/pre-push.XXXXXX")
+LOG_FILE="$SCRATCH/run.log"
+exec > >(tee -a "$LOG_FILE") 2>&1
+
+# shellcheck source=scripts/lib/hook-stats.sh
+. scripts/lib/hook-stats.sh
+STATS_FILE=$(hook_stats_file)
+
+STAGE_NAMES=(); STAGE_DURS=(); STAGE_OUTCOMES=()
+J_PID=(); J_NAME=(); J_POL=(); J_T0=()
+FAILED=0; DEFERRED=()
+
+record() { STAGE_NAMES+=("$1"); STAGE_DURS+=("$2"); STAGE_OUTCOMES+=("$3"); }
+budget_left() { echo $(( GLOBAL_DEADLINE_S - ($(date +%s) - TOTAL_START) )); }
+
+emit_stats() {
+  local total=$(( $(date +%s) - TOTAL_START )) i
+  {
+    for i in "${!STAGE_NAMES[@]}"; do
+      printf '{"ts":"%s","hook":"pre-push","hook_version":%d,"run_id":"%s","stage":"%s","duration_s":%d,"outcome":"%s"}\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$HOOK_VERSION" "$RUN_ID" \
+        "${STAGE_NAMES[$i]}" "${STAGE_DURS[$i]}" "${STAGE_OUTCOMES[$i]}"
+    done
+    # `reexec` is appended, never inserted: format string and argument list are positional.
+    printf '{"ts":"%s","hook":"pre-push","hook_version":%d,"run_id":"%s","stage":"_total","duration_s":%d,"outcome":"%s","load1":%s,"nproc":%s,"slots":%s,"worktree":"%s","branch":"%s","changed_files":%d,"changed_ts":%d,"deferred":"%s","reexec":"%s"}\n' \
+      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$HOOK_VERSION" "$RUN_ID" "$total" \
+      "$([ "$FAILED" -eq 0 ] && echo pass || echo fail)" \
+      "${LOAD1:-0}" "${NCPU:-0}" "${SLOTS:-0}" "$(basename "$PWD")" \
+      "$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '?')" \
+      "${N_CHANGED:-0}" "${N_CHANGED_TS:-0}" "$(IFS=,; echo "${DEFERRED[*]:-}")" \
+      "$REEXEC_FROM"
+  } | hook_stats_append
+}
+
+print_summary() {
+  local total=$(( $(date +%s) - TOTAL_START )) i icon
+  echo ""
+  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  if [ "$FAILED" -ne 0 ]; then
+    echo "❌ PRE-PUSH FAILED  (${total}s)"
+  elif [ "${#DEFERRED[@]}" -gt 0 ]; then
+    echo "⏱️  PRE-PUSH PASSED, ${#DEFERRED[@]} CHECK(S) DEFERRED TO CI  (${total}s / ${GLOBAL_DEADLINE_S}s budget)"
+  else
+    echo "✅ PRE-PUSH PASSED  (${total}s)"
+  fi
+    if [ -n "$REEXEC_FROM" ]; then
+    echo "   ⚠️  git resolved this hook in the '$REEXEC_FROM' checkout; ran"
+    echo "       $(basename "$PWD")'s own copy instead (recorded as reexec)."
+  fi
+  for i in "${!STAGE_NAMES[@]}"; do
+    case "${STAGE_OUTCOMES[$i]}" in
+      pass)            icon="✅  ${STAGE_DURS[$i]}s" ;;
+      fail)            icon="❌  ${STAGE_DURS[$i]}s" ;;
+      fail_timeout)    icon="❌  ${STAGE_DURS[$i]}s  hit its cap (not a finding)" ;;
+      defer_timeout)   icon="⏱️   ${STAGE_DURS[$i]}s  deferred (hit its cap)" ;;
+      defer_deadline)  icon="⏱️   -   deferred (global deadline)" ;;
+      defer_load)      icon="⏱️   -   deferred (box saturated)" ;;
+      skip_unchanged)  icon="⏭️   -   not affected by this diff" ;;
+      skip_docs)       icon="⏭️   -   docs-only diff" ;;
+      skip_covered)    icon="⏭️   -   covered by pre-commit + CI" ;;
+      skip_off)        icon="⏭️   -   PREPUSH_OFF=1" ;;
+      *)               icon="${STAGE_OUTCOMES[$i]}" ;;
+    esac
+    printf '   %-16s %s\n' "${STAGE_NAMES[$i]}" "$icon"
+  done
+  if [ "${#DEFERRED[@]}" -gt 0 ]; then
+    echo ""
+    echo "   Deferred: ${DEFERRED[*]}"
+    echo "   These are REQUIRED gates in .github/workflows/ci.yml — CI is authoritative."
+    echo "   Push proceeds; the deferral is recorded in $STATS_FILE."
+  fi
+  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+}
+
+on_exit() {
+  print_summary
+  emit_stats || true
+  if [ "$FAILED" -ne 0 ]; then
+    echo ""
+    echo "Full log: $LOG_FILE"
+    exit 1
+  fi
+  rm -rf "$SCRATCH" 2>/dev/null
+  exit 0
+}
+trap on_exit EXIT
+
+while read -r _local _lsha _remote _rsha; do :; done
+
+# Every stage is bounded and has a policy that governs only its timeout: `fail` for a missed
+# finding that is irreversible or precedes any CI verdict, `defer` for everything else (CI runs it
+# unscoped). A finding blocks under every policy.
+# Which stages defer is derived, not hand-counted:
+#   grep -oE '^ *(run_stage|launch) +[a-z-]+ +[0-9]+ +(defer|warn)' .husky/pre-push
+launch() { # launch NAME TIMEOUT POLICY -- cmd...
+  local name=$1 tmo=$2 pol=$3; shift 4
+  local left; left=$(budget_left)
+  if [ "$pol" != "fail" ] && [ "$left" -le 5 ]; then
+    record "$name" 0 defer_deadline; DEFERRED+=("$name"); return 0
+  fi
+  [ "$pol" != "fail" ] && [ "$tmo" -gt "$left" ] && tmo=$left
+  [ "$tmo" -lt 1 ] && tmo=1
+  ( timeout --signal=TERM --kill-after=10s "${tmo}s" "$@" ) > "$SCRATCH/$name.log" 2>&1 &
+  J_PID+=("$!"); J_NAME+=("$name"); J_POL+=("$pol"); J_T0+=("$(date +%s)")
+}
+
+reap() {
+  local i rc dur name pol
+  for i in "${!J_PID[@]}"; do
+    rc=0; wait "${J_PID[$i]}" || rc=$?
+    dur=$(( $(date +%s) - ${J_T0[$i]} )); name="${J_NAME[$i]}"; pol="${J_POL[$i]}"
+    if [ -s "$SCRATCH/$name.log" ]; then
+      printf '\n   ── %s (%ss) ──\n' "$name" "$dur"; cat "$SCRATCH/$name.log"
+    fi
+    if [ "$rc" -eq 0 ]; then
+      record "$name" "$dur" pass
+    elif [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+      case "$pol" in
+        defer) echo "   ⏱️  $name exceeded ${dur}s — DEFERRED to CI (required gate there)."
+               record "$name" "$dur" defer_timeout; DEFERRED+=("$name") ;;
+        warn)  echo "   ⚠️  $name timed out after ${dur}s (advisory)"; record "$name" "$dur" pass ;;
+        # `fail_timeout`, not `fail`: a cap-hit must not count as a catch in the stage's budget.
+        *)     echo "   ❌ $name timed out after ${dur}s (its cap, not a finding)"
+               record "$name" "$dur" fail_timeout; FAILED=1 ;;
+      esac
+    else
+      case "$pol" in
+        warn) echo "   ⚠️  $name failed (advisory)"; record "$name" "$dur" pass ;;
+        *)    record "$name" "$dur" fail; FAILED=1 ;;
+      esac
+    fi
+  done
+  J_PID=(); J_NAME=(); J_POL=(); J_T0=()
+}
+
+# `run_stage name timeout policy guard -- cmd...`: serial, and skipped when the guard is 0.
+run_stage() {
+  local name=$1 tmo=$2 pol=$3 guard=$4; shift 5
+  if [ "$guard" != "1" ]; then record "$name" 0 skip_unchanged; return 0; fi
+  launch "$name" "$tmo" "$pol" -- "$@"
+  reap
+}
+
+if [ "${PREPUSH_OFF:-}" = "1" ]; then
+  echo "⚠️  PREPUSH_OFF=1 — all checks skipped (recorded)."
+  record "all" 0 skip_off
+  exit 0
+fi
+
+echo "🔍 Pre-push gate (budget ${GLOBAL_DEADLINE_S}s)"
+
+# shellcheck source=scripts/lib/changed.sh
+. scripts/lib/changed.sh
+
+if ! timeout 15 git fetch origin main --quiet 2>/dev/null; then
+  echo "   ⚠️  git fetch timed out — using cached origin/main (scoping may be wider)"
+fi
+
+BASE=origin/main
+CHANGED_FILES=$(changed_files_vs "$BASE")
+CHANGED_TS=$(printf '%s\n' "$CHANGED_FILES" | changed_ts_files)
+# Must match the `format:check` globs in package.json, or this stage and CI disagree on "formatted".
+CHANGED_FMT=$(printf '%s\n' "$CHANGED_FILES" | grep -E '\.(ts|tsx|js|mjs|cjs|json|jsonc|md|yml|yaml)$' || true)
+N_CHANGED=$(printf '%s' "$CHANGED_FILES" | grep -c . || true)
+N_CHANGED_TS=$(printf '%s' "$CHANGED_TS" | grep -c . || true)
+
+has() { printf '%s\n' "$CHANGED_FILES" | grep -qE "$1" && echo 1 || echo 0; }
+# Each guard fires when the thing a check reads changes, not only when the thing it checks does.
+D_PKGJSON=$(has '(^|/)package\.json$')
+D_LOCK=$(has '(^|/)(package\.json|pnpm-lock\.yaml)$')
+D_WRANGLER=$(has '(^|/)wrangler\.(toml|jsonc)$')
+D_MANIFEST=$(has '^packages/product-manifest/')
+D_AUTHORIGINS=$(has '^(packages/product-manifest/src/(derive|schema)\.ts|packages/product-manifest/src/products/|scripts/oracles/check-auth-origins\.mjs)')
+D_CONFIG=$(has '^config/')
+D_SECRETS=$(has '^(workers/[a-z-]+/(wrangler\.toml|src/env\.ts)|scripts/(oracles/check-secrets|lib/(secrets-required|wrangler-scan))\.mjs)$')
+D_COVFLOORS=$(has '(^|/)vitest\.config\.([a-z]+\.)?[a-z]+$|(^|/)package\.json$|^config/coverage-floors\.json$|^scripts/oracles/check-coverage-floors\.mjs$')
+D_WORKFLOWS=$(has '^\.github/workflows/|^\.github/actions/|^scripts/oracles/check-workflow-[a-z]+\.mjs$|^scripts/lib/(workflow-jobs|node-steps)\.mjs$')
+D_CITESTSPLIT=$(has '^(\.github/workflows/ci\.yml|pnpm-workspace\.yaml|scripts/oracles/check-ci-test-split\.mjs)$|(^|/)package\.json$|\.(test|spec)\.[cm]?[jt]sx?$')
+D_RULESET=$(has '^\.github/(workflows/ci\.yml|rulesets/)')
+D_MCP=$(has '^(\.mcp\.json$|\.vscode/mcp\.json$|scripts/(mcp/mcp-server|oracles/check-mcp)\.mjs$|package\.json$|\.agents/skills/)')
+D_SKILLS=$(has '^(\.agents/skills/|\.claude/skills/|scripts/(gen/gen-skill-stubs|oracles/check-skills)\.mjs$)')
+D_WORKTREE_ROOT=$(has '^(.*\.md$|\.claude/settings\.json$|scripts/(lib/worktree\.sh|dev/worktree-new\.sh|dev/worktree-remove\.sh|oracles/check-worktree-root\.mjs)$)')
+D_MIGRATIONS=$(has '^workers/[a-z-]+/(migrations/|scripts/.*\.sql$)')
+# The generated `_headers` are the only security headers on asset-served responses.
+D_SPAHEADERS=$(has '^(packages/spa-host/src/security-headers\.ts|scripts/gen/gen-spa-headers\.mjs|workers/[a-z-]+/public/_headers|workers/[a-z-]+/index\.html)$')
+D_APPICONS=$(has '^(packages/product-manifest/src/icons/|packages/react-ui/src/theme/(oklch|theme-color)\.ts|scripts/(gen/gen-app-icons\.mjs|lib/lucide-geometry\.mjs)|config/app-icons\.lock\.json|workers/[a-z-]+/(index\.html|public/(favicon|apple-touch-icon|icon-|manifest\.webmanifest|theme-boot\.js)))')
+D_TOKENS=$(has '^(packages/product-manifest/src/scaffold/|packages/client-runtime/src/|packages/react-ui/src/|workers/[a-z-]+-app-worker/src/|lab/ui/(previews|src|screens)/|scripts/oracles/check-design-tokens\.mjs$|config/design-token-oracle\.json$)')
+D_PREVIEWS=$(has '^(packages/react-ui/(package\.json|src/(index\.ts|[a-z]+/index\.ts))|lab/ui/previews/|scripts/oracles/check-preview-coverage\.mjs)$')
+D_E2E_BDD=$(has '^(workers/[^/]+/(e2e/|playwright[^/]*\.config\.ts$)|packages/spa-e2e/src/|scripts/oracles/check-e2e-bdd\.mjs$)')
+
+echo "🏗️  Building dist packages (turbo-cached)..."
+if ! timeout 180 npx turbo run build \
+      --filter=@workers/shared --filter=@workers/product-manifest --filter=@workers/spa-host \
+      > "$SCRATCH/build.log" 2>&1; then
+  cat "$SCRATCH/build.log"
+  echo "   ❌ dist package build failed — typecheck and lint cannot be trusted without it."
+  record "build" 0 fail; FAILED=1; exit 1
+fi
+
+# Scales turbo's concurrency down as `LOAD1` rises; `LOAD_CPUS` is the only comparand for loadavg.
+NCPU=$(nproc 2>/dev/null || echo 4)
+LOAD_CPUS=$(nproc --all 2>/dev/null || echo "$NCPU")
+LOAD1=$(awk '{printf "%d", $1}' /proc/loadavg 2>/dev/null || echo 0)
+# `SLOTS` is the cores the load leaves free, clamped to [1,4].
+SLOTS=$(( LOAD_CPUS > 0 ? NCPU * (LOAD_CPUS - LOAD1) / LOAD_CPUS : 1 ))
+[ "$SLOTS" -lt 1 ] && SLOTS=1; [ "$SLOTS" -gt 4 ] && SLOTS=4
+
+if is_docs_only <<< "$CHANGED_FILES"; then
+  echo "   📄 docs-only diff — skipping code checks"
+  DOCS_ONLY=1
+else
+  DOCS_ONLY=0
+fi
+
+run_stage kv-namespaces   30  fail   "$(( D_WRANGLER | D_CONFIG ))" -- node scripts/oracles/check-kv-namespaces.mjs
+run_stage d1-databases    30  fail   "$D_WRANGLER" -- node scripts/oracles/check-d1-databases.mjs
+run_stage public-apps     30  defer  "$D_MANIFEST" -- node scripts/gen/gen-public-apps.js --check
+run_stage topology        40  fail   "$(( D_MANIFEST | D_WRANGLER ))" -- node scripts/gen/gen-product-topology.mjs --check
+run_stage spa-headers     90  fail   "$(( D_MANIFEST | D_SPAHEADERS | D_APPICONS ))" -- node scripts/gen/gen-spa-headers.mjs --check
+run_stage app-icons       40  defer  "$(( D_MANIFEST | D_APPICONS ))" -- node scripts/gen/gen-app-icons.mjs --check
+run_stage tokens          30  defer  "$D_TOKENS" -- node scripts/oracles/check-design-tokens.mjs
+run_stage previews        30  defer  "$D_PREVIEWS" -- node scripts/oracles/check-preview-coverage.mjs
+run_stage e2e-bdd         30  defer  "$D_E2E_BDD" -- node scripts/oracles/check-e2e-bdd.mjs
+run_stage product-wiring  110 fail   "$(( D_MANIFEST | D_WRANGLER | D_CONFIG | D_APPICONS ))" -- node scripts/oracles/check-product-wiring.mjs
+run_stage auth-origins    40  fail   "$D_AUTHORIGINS" -- node scripts/oracles/check-auth-origins.mjs
+run_stage secrets         30  fail   "$(( D_MANIFEST | D_SECRETS ))" -- node scripts/oracles/check-secrets.mjs
+run_stage workflows       30  fail   "$D_WORKFLOWS" -- node scripts/oracles/check-workflow-timeouts.mjs
+# A mis-wired workflow input reports startup_failure with no log, so it fails here.
+run_stage workflow-inputs 30  fail   "$D_WORKFLOWS" -- node scripts/oracles/check-workflow-inputs.mjs
+run_stage workflow-permissions 30 defer  "$D_WORKFLOWS" -- node scripts/oracles/check-workflow-permissions.mjs
+run_stage workflow-size   30  defer  "$D_WORKFLOWS" -- node scripts/oracles/check-workflow-size.mjs
+run_stage workflow-shell  30  defer  "$D_WORKFLOWS" -- node scripts/oracles/check-workflow-shell.mjs
+run_stage workflow-hardening 30 defer "$D_WORKFLOWS" -- node scripts/oracles/check-workflow-hardening.mjs
+# Not `defer`: a broken expression stops a workflow being one, with no failure to report.
+run_stage workflow-expr   30  fail   "$D_WORKFLOWS" -- node scripts/oracles/check-workflow-expressions.mjs
+run_stage ci-test-split   30  defer  "$D_CITESTSPLIT" -- node scripts/oracles/check-ci-test-split.mjs
+run_stage gate-name       30  fail   "$D_RULESET" -- node scripts/oracles/check-required-check-name.mjs
+run_stage mcp             30  fail   "$D_MCP" -- node scripts/oracles/check-mcp.mjs
+run_stage skills          30  defer  "$D_SKILLS" -- node scripts/oracles/check-skills.mjs
+run_stage worktree-root   30  defer  "$D_WORKTREE_ROOT" -- node scripts/oracles/check-worktree-root.mjs
+run_stage migrations      60  fail   "$D_MIGRATIONS" -- bash scripts/oracles/validate-migrations.sh "$BASE"
+run_stage migration-indexes 20 fail  "$D_MIGRATIONS" -- node scripts/oracles/check-migration-indexes.mjs
+# The unconditional stages: a branch diff cannot see deletions, so these guards always run.
+run_stage docs            30  fail   1 -- node scripts/oracles/check-doc-rot.mjs
+run_stage doc-weight      30  defer  1 -- node scripts/oracles/check-doc-weight.mjs
+run_stage comments        30  defer  1 -- node scripts/oracles/check-code-comments.mjs --changed "$BASE"
+run_stage tsconfig        30  fail   1 -- node scripts/oracles/check-tsconfig-claims.mjs
+run_stage hooks           30  fail   1 -- bash scripts/oracles/check-hook-resolution.sh
+run_stage oracles         30  defer  1 -- node scripts/oracles/check-oracle-wiring.mjs
+run_stage root-files      30  defer  1 -- node scripts/oracles/check-root-files.mjs
+run_stage scripts-layout  30  defer  1 -- node scripts/oracles/check-scripts-layout.mjs
+run_stage encoding        30  defer  1 -- node scripts/oracles/check-encoding.mjs --changed "$BASE"
+run_stage lockfile       90 warn "$D_LOCK" -- pnpm install --frozen-lockfile --ignore-scripts
+
+LINT_RECORDED=0
+if [ "$DOCS_ONLY" = "1" ]; then
+  record "typecheck" 0 skip_docs
+  record "lint" 0 skip_docs
+  LINT_RECORDED=1
+elif [ "$LOAD1" -gt $(( LOAD_CPUS * 2 )) ] && [ "${PREPUSH_IGNORE_LOAD:-}" != "1" ]; then
+  # Past 2x the host's CPUs a typecheck hits its cap anyway; loadavg is machine-wide.
+  echo "   ⚠️  load ${LOAD1} > 2x${LOAD_CPUS} — deferring typecheck/lint to CI"
+  record "typecheck" 0 defer_load; DEFERRED+=("typecheck")
+  record "lint" 0 defer_load
+  LINT_RECORDED=1
+else
+  echo "🔎 Typecheck (${SLOTS} slots)..."
+  launch typecheck 120 defer -- env NODE_OPTIONS=--max-old-space-size=3072 \
+    npx turbo run typecheck --affected --concurrency="$SLOTS"
+  reap
+fi
+
+# ESLint runs in pre-commit on staged files and in CI on the whole repo, not here.
+if [ "$LINT_RECORDED" != "1" ]; then
+  record "lint" 0 skip_covered
+fi
+
+if [ -n "$CHANGED_FMT" ]; then
+  # The cache path must stay a directory: a file there makes every prettier call fail with
+  # `ENOTDIR`.
+  [ -e node_modules/.cache/prettier ] && [ ! -d node_modules/.cache/prettier ] \
+    && rm -f node_modules/.cache/prettier
+  launch format 30 fail -- bash -c '
+    printf "%s\n" "$1" | tr "\n" "\0" | xargs -0 --no-run-if-empty \
+      npx prettier --check' _ "$CHANGED_FMT"
+else
+  record "format" 0 skip_unchanged
+fi
+if [ "$D_PKGJSON" = "1" ]; then
+  launch syncpack 30 defer -- pnpm run syncpack:check
+else
+  record "syncpack" 0 skip_unchanged
+fi
+if [ "$D_LOCK" = "1" ]; then
+  launch install-scripts 30 fail -- node scripts/oracles/check-install-scripts.mjs
+else
+  record "install-scripts" 0 skip_unchanged
+fi
+if [ "$D_COVFLOORS" = "1" ]; then
+  launch coverage-floors 30 fail -- node scripts/oracles/check-coverage-floors.mjs
+else
+  record "coverage-floors" 0 skip_unchanged
+fi
+reap

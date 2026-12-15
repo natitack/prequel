@@ -1,0 +1,35 @@
+# Line endings.
+#
+# This repo mandates LF everywhere — .editorconfig says `end_of_line = lf` and
+# .prettierrc says `"endOfLine": "lf"` — but until now nothing enforced it at
+# checkout, because the repo was only ever cloned INSIDE a Linux dev container.
+# Clone it on a Windows host instead and Git for Windows applies its default
+# `core.autocrlf=true`, which gives you a CRLF working tree. Then:
+#
+#   * `pnpm run format:check` fails on EVERY file, and it is a fail-policy
+#     pre-push stage — so the first thing a new Windows contributor sees is a
+#     repo-wide formatting failure they did not cause.
+#   * every scripts/*.sh and both .husky hooks get a \r in the shebang line,
+#     which presents as "bad interpreter" or as a hook that silently does nothing.
+#
+# `eol=lf` is what overrides core.autocrlf; `text=auto` on its own does not.
+#
+# Verified when this file was added: zero tracked files contained a CR, so it
+# introduces no renormalisation diff.
+* text=auto eol=lf
+
+# Redundant given the line above, kept because these are the files where a stray
+# CR is fatal rather than cosmetic — and because that makes the intent greppable.
+*.sh     text eol=lf
+.husky/* text eol=lf
+
+# Never line-ending-converted, never diffed as text.
+*.png   binary
+*.ico   binary
+*.jpg   binary
+*.webp  binary
+*.woff  binary
+*.woff2 binary
+*.pdf   binary
+*.wasm  binary
+*.gz    binary

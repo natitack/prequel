@@ -1,0 +1,113 @@
+{
+  "autoMemoryEnabled": false,
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/dev/session-context.sh\"",
+            "timeout": 10,
+            "statusMessage": "Checking worktree state"
+          }
+        ]
+      }
+    ],
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/dev/worktree-new.sh\" \"$(jq -r .name)\"",
+            "timeout": 600,
+            "statusMessage": "Creating worktree outside the checkout"
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/dev/worktree-remove.sh\" \"$(jq -r .name)\" --force",
+            "timeout": 300,
+            "statusMessage": "Removing worktree"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Glob|Edit|Write|MultiEdit|NotebookEdit|NotebookRead",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/dev/agent-guard.mjs\" claude pre",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "additionalDirectories": ["~/.local/share/prequel/worktrees"],
+    "allow": [
+      "Bash(pnpm run app-icons:check)",
+      "Bash(pnpm run auth-origins:check)",
+      "Bash(pnpm run check:product-wiring)",
+      "Bash(pnpm run ci-test-split:check)",
+      "Bash(pnpm run comments:check)",
+      "Bash(pnpm run coverage-floors:check)",
+      "Bash(pnpm run d1-databases:check)",
+      "Bash(pnpm run doc-weight:check)",
+      "Bash(pnpm run docs:check)",
+      "Bash(pnpm run e2e-bdd:check)",
+      "Bash(pnpm run encoding:check)",
+      "Bash(pnpm run format:check)",
+      "Bash(pnpm run gate-name:check)",
+      "Bash(pnpm run gen:product:check)",
+      "Bash(pnpm run hooks:check)",
+      "Bash(pnpm run install-scripts:check)",
+      "Bash(pnpm run kv-namespaces:check)",
+      "Bash(pnpm run mcp:check)",
+      "Bash(pnpm run migration-indexes:check)",
+      "Bash(pnpm run oracles:check)",
+      "Bash(pnpm run preview-coverage:check)",
+      "Bash(pnpm run public-apps:check)",
+      "Bash(pnpm run root-files:check)",
+      "Bash(pnpm run scripts-layout:check)",
+      "Bash(pnpm run secrets:check)",
+      "Bash(pnpm run skills:check)",
+      "Bash(pnpm run spa-headers:check)",
+      "Bash(pnpm run stack:check)",
+      "Bash(pnpm run syncpack:check)",
+      "Bash(pnpm run tokens:check)",
+      "Bash(pnpm run topology:check)",
+      "Bash(pnpm run tsconfig:check)",
+      "Bash(pnpm run workflow-expressions:check)",
+      "Bash(pnpm run workflow-hardening:check)",
+      "Bash(pnpm run workflow-inputs:check)",
+      "Bash(pnpm run workflow-permissions:check)",
+      "Bash(pnpm run workflow-shell:check)",
+      "Bash(pnpm run workflow-size:check)",
+      "Bash(pnpm run workflows:check)",
+      "Bash(pnpm run worktree-root:check)"
+    ],
+    "deny": [
+      "Read(**/.dev.vars)",
+      "Read(**/.dev.vars.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Edit(**/.dev.vars)",
+      "Edit(**/.dev.vars.*)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(~/.git-credentials)",
+      "Read(~/.wrangler/**)",
+      "Read(~/.config/.wrangler/**)",
+      "Read(~/.ssh/id_*)"
+    ]
+  }
+}

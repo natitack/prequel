@@ -1,0 +1,68 @@
+{
+  // No worktree setting: Zed reads none from a project's settings. Its picker's
+  // ../worktrees reaches the worktree root through a link the image makes —
+  // docs/zed.md#worktrees.
+
+  // The servers of /.mcp.json, in Zed's shape, for its own agent and for the
+  // harnesses it hosts over ACP. Edit /.mcp.json, then this: `mcp:check` M11
+  // holds the two together.
+  "context_servers": {
+    "prequel": { "command": "node", "args": ["scripts/mcp/mcp-server.mjs"], "env": {} }
+  },
+
+  // Prettier, the formatter lint-staged and `format:check` hold the tree to. It
+  // reads .prettierignore, which keeps a save from rewriting the generated files
+  // listed there.
+  "tab_size": 2,
+  "formatter": "prettier",
+  "format_on_save": "on",
+  "preferred_line_length": 100,
+  "show_wrap_guides": true,
+  "wrap_guides": [100],
+  "remove_trailing_whitespace_on_save": true,
+  "ensure_final_newline_on_save": true,
+  "show_whitespace": "boundary",
+  "file_scan_exclusions": [
+    "**/.git",
+    "**/.DS_Store",
+    "**/node_modules",
+    "**/.wrangler",
+    "**/.turbo",
+    "**/.pnpm-store",
+    "**/dist",
+    "**/coverage",
+    "**/playwright-report",
+    "**/test-results",
+    "pnpm-lock.yaml"
+  ],
+  "languages": {
+    "TypeScript": { "tab_size": 2, "formatter": "prettier" },
+    "TSX": { "tab_size": 2, "formatter": "prettier" },
+    "JavaScript": { "tab_size": 2, "formatter": "prettier" },
+    "JSON": { "tab_size": 2, "formatter": "prettier" },
+    "CSS": { "tab_size": 2, "formatter": "prettier" }
+  },
+  "lsp": {
+    // The workspace's TypeScript and the import style the tree is written in,
+    // as devcontainer.json's `typescript.*` settings say them for VS Code.
+    "vtsls": {
+      "settings": {
+        "typescript": {
+          "tsdk": "node_modules/typescript/lib",
+          "preferences": {
+            "importModuleSpecifier": "non-relative",
+            "preferTypeOnlyAutoImports": true,
+            "quoteStyle": "single"
+          },
+          "updateImportsOnFileMove": { "enabled": "always" }
+        },
+        "javascript": { "preferences": { "quoteStyle": "single" } }
+      }
+    },
+    "tailwindcss": {
+      "settings": {
+        "emmetCompletions": true
+      }
+    }
+  }
+}

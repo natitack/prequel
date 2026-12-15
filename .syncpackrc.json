@@ -1,0 +1,55 @@
+{
+  "$schema": "https://unpkg.com/syncpack@15/schema.json",
+  "versionGroups": [
+    {
+      "label": "Use wildcard for local packages",
+      "dependencies": ["$LOCAL"],
+      "dependencyTypes": ["dev", "prod"],
+      "pinVersion": "workspace:*"
+    },
+    {
+      "label": "@types/node stays on the major `.nvmrc` names: types newer than the runtime let the compiler accept an API that does not exist where the code runs. Raise this pin when `.nvmrc` moves, and not before.",
+      "packages": ["**"],
+      "dependencies": ["@types/node"],
+      "pinVersion": "^24.19.1"
+    },
+    {
+      "label": "Ensure consistent versions across workers. The react family is here because the root package.json used to carry a top-level `overrides` block for it — which pnpm never read (it reads `pnpm.overrides`), so the uniformity it appeared to guarantee was really just five workspaces happening to agree. This is the enforcement that block only pretended to be.",
+      "packages": ["**"],
+      "dependencies": [
+        "@cloudflare/vitest-plugin",
+        "@cloudflare/workers-types",
+        "typescript",
+        "wrangler",
+        "vitest",
+        "hono",
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom",
+        "lucide-react"
+      ],
+      "policy": "sameRange"
+    }
+  ],
+  "semverGroups": [
+    {
+      "label": "better-auth is pinned EXACTLY (no range) — upstream better-auth#10315 hangs forever on Cloudflare Workers. A caret is what let 1.6.5 drift to 1.6.25 in #309 and broke staging E2E. 1.7.18 runs behind api-gateway-worker's src/better-auth-storage.ts workaround; every bump is deliberate and re-read against that issue. Unpin when the issue is fixed.",
+      "packages": ["**"],
+      "dependencies": ["better-auth", "@better-auth/passkey", "@better-auth/core"],
+      "range": ""
+    },
+    {
+      "label": "Use tilde range for vitest to maintain compatibility with vitest-plugin",
+      "packages": ["**"],
+      "dependencies": ["vitest"],
+      "range": "~"
+    },
+    {
+      "label": "Use caret ranges for other dependencies",
+      "packages": ["**"],
+      "dependencies": ["**"],
+      "range": "^"
+    }
+  ]
+}

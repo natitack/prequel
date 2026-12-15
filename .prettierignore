@@ -1,0 +1,36 @@
+node_modules
+dist
+.wrangler
+.pnpm-store
+coverage
+pnpm-lock.yaml
+*.min.js
+**/playwright/.auth
+**/e2e/.features-gen*
+
+# Build, cache and report output. None of it is source.
+#
+# This file cannot make `format:check` cheaper. Prettier prunes only
+# .git/.sl/.svn/.hg/.jj/node_modules while walking, and applies .prettierignore
+# per file after the walk (with dot: true), so these entries stop the checking,
+# never the walking. The explicit root list in the `format` / `format:check`
+# globs in package.json bounds the walk; keep the two in sync.
+.turbo
+# A backstop, not the live location; see the .gitignore entry. Worktrees live
+# outside this tree, but a harness that hardcodes this path can still create one.
+.claude/worktrees
+# Generated pointer stubs at .claude/skills/<name>/SKILL.md. `skills:check` owns
+# their bytes and byte-compares them against the renderer in gen-skill-stubs.mjs,
+# so a prettier pass reformatting them would fight the generator. The sources
+# under .agents/skills/ are formatted; only the stubs are exempt.
+.claude/skills
+# OpenCode's MCP config, generated from /.mcp.json by gen-opencode-config.mjs and
+# byte-compared by `mcp:check`'s M8 — the same argument as `.claude/skills` above.
+# /.mcp.json and .vscode/mcp.json are formatted; only the derived file is exempt.
+opencode.json
+playwright-report
+test-results
+blob-report
+coverage-do
+coverage-react
+*.tsbuildinfo

@@ -1,0 +1,62 @@
+node_modules
+dist
+.turbo
+__pycache__
+.wrangler
+.eslintcache
+# Local secrets. `pnpm run dev` generates each worker's `.dev.vars`
+# (docs/context-exclusion.md); none is ever committed.
+.dev.vars
+.dev.vars.shared
+.dev.vars.local
+.env*
+!.env.example
+*.log
+# Per-worktree dev output: scripts/dev/dev-start.sh writes one log per worker here.
+# *.log already covers the files; the directory is named so it resolves as an
+# ignored path, which is how check-doc-rot's D3 lets the docs reference it.
+.dev-logs/
+.DS_Store
+coverage
+coverage-do
+coverage-react
+# The pnpm content-addressable store. It lives inside the repo because pnpm can
+# only hardlink within one filesystem, and the checkout is the only location
+# guaranteed same-device on a 9p bind mount, an ext4 bind mount and a container
+# volume alike. .devcontainer/devcontainer.json sets npm_config_store_dir to
+# match, and scripts/dev/worktree-init.sh verifies the device. `git clean -xdf`
+# at the repo root deletes it: a re-download, not data loss.
+.pnpm-store
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+
+# Agent worktrees: a backstop, not the live location.
+#
+# Worktrees live at $XDG_DATA_HOME/prequel/worktrees, outside this tree (see
+# wt_worktree_root in scripts/lib/worktree.sh), so eslint, prettier, the doc-rot
+# gate and editors' file watchers need no fence of their own.
+#
+# A harness can still create one here: Claude Code hardcodes `.claude/worktrees/`
+# for `--worktree`, EnterWorktree and subagent worktree isolation, and only the
+# WorktreeCreate hook in .claude/settings.json redirects them. Unignored, such a
+# tree is a full checkout showing as untracked files, one `git add -A` away from
+# committing it.
+.claude/worktrees/
+
+# Playwright
+playwright-report/
+**/playwright/.auth/
+# The specs bddgen writes from each suite's .feature files.
+**/e2e/.features-gen*/
+test-results/
+blob-report/
+package-lock.json
+.kilo/
+
+# design lab (lab/ui) — generated captures, never committed
+lab/ui/.screenshots/
+lab/ui/dist/
+
+# A GitHub App's credentials for a self-hosted CI listener (client_id,
+# installation_id, private_key.pem). Credentials: never committed.
+.devcontainer/ci-listener-app/

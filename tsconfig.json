@@ -1,0 +1,53 @@
+{
+  // Base compiler options ONLY. This config deliberately owns no files.
+  //
+  // WHY `files` AND `include` ARE BOTH EMPTY
+  //
+  // With neither key, TypeScript implicitly claims every .ts/.tsx under this
+  // directory, and its default `exclude` prunes only node_modules /
+  // bower_components / jspm_packages / outDir. That is ~880 tracked files —
+  // compiled with `lib: ES2021` (no DOM) and no `types`. It was thousands more
+  // while agent worktrees still lived under .claude/worktrees/; they are outside
+  // the repo now, but a harness can still drop one there.
+  //
+  // Nothing asked for that program today, so it was merely latent. It stops
+  // being latent the moment anything resolves a file by walking UP the tree,
+  // which is exactly what typescript-eslint's `projectService` does: it finds
+  // the nearest tsconfig, and if the file is not in that config's `include` it
+  // KEEPS WALKING until something claims it. Measured with
+  // DEBUG=typescript-eslint:typescript-estree:useProgramFromProjectService,
+  // three of five probed files landed here:
+  //
+  //   packages/shared/test/health-data-schemas.test.ts          -> this file
+  //   workers/api-gateway-worker/test/auth-config-descriptor.ts -> this file
+  //   a SPA worker's e2e/env.ts                                 -> this file
+  //
+  // and none of them raised an error, because a config WAS found. Type-aware
+  // lint rules keep running, against the wrong lib and without
+  // @cloudflare/workers-types. A silent downgrade, not a failure.
+  //
+  // Empty `files` + `include` makes that impossible: this config can never claim
+  // a file, so the walk either finds a real workspace config or throws loudly.
+  // Loud is the whole point — this repo's gates exist to catch invisible
+  // failures, and an invisible failure in the gate itself is the worst case.
+  //
+  // The compilerOptions below are still read: tsserver uses them for inferred
+  // projects.
+  "files": [],
+  "include": [],
+  "compilerOptions": {
+    "target": "ES2021",
+    "module": "ESNext",
+    "lib": ["ES2021"],
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "incremental": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo/root.tsbuildinfo"
+  }
+}

@@ -1,0 +1,52 @@
+# gitleaks: its default rules, less the made-up values this repository's fixtures use. Each
+# allowlist names exact values, not paths: gitleaks skips a listed path outright, so a real
+# key in a fixture would pass. A new false positive gets an entry with its reason.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A placeholder in a curl example (docs/troubleshooting.md)"
+regexTarget = "match"
+regexes = ['''YOUR_TOKEN''']
+
+[[allowlists]]
+description = "Fake SSH and RSA key blocks the redaction tests assert are never printed"
+regexTarget = "match"
+regexes = [
+  '''c3NoLWtleS1ib2R5LW5ldmVyLXByaW50ZWQ''',
+  '''c3R1Yi1rZXktYm9keS1uZXZlci1wcmludGVk''',
+  '''SECRET-APP-KEY''',
+]
+
+[[allowlists]]
+description = "Fake provider keys and tokens the redaction and config tests feed in"
+regexTarget = "match"
+regexes = [
+  '''or-key-secret-1847''',
+  '''sk-live-9f3a2b1c4d5e6f70''',
+  '''ghp_abcdefgh12345678''',
+  '''eyJhIjoiYWNjdCIsInQiOiJ0dW4ifQ''',
+  '''kagi_Abc-123\.xyz''',
+  '''eyJhbGciOiJSUzI1NiJ9\.eyJhdWQiOiJ4In0\.c2lnbmF0dXJl''',
+  '''usr_8Zk2-QmN4tVx''',
+]
+
+[[allowlists]]
+description = "The TUI's wire contract: made-up WebAuthn credential ids and authenticator data"
+regexTarget = "match"
+regexes = [
+  '''Y3JlZGVudGlhbA''',
+  '''Kd09EcucNSiQLxQjYpS7Sg''',
+  '''cWQmDKNKkemzWBORmrW90X7Yf93gejh8fosjsM9YX78FAAAAAg''',
+]
+
+[[allowlists]]
+description = "Ed25519 public keys for the identity signature (config/identity-keys.json). A verifier needs them and they prove nothing alone; the private halves are GitHub environment secrets. Rotating a key replaces its value here."
+regexTarget = "match"
+regexes = [
+  '''AJBdHKoNoBh71ErU-iiH24VXwSWAl0gdGz3SydQMjg8''',
+  '''J98KlvOy5AkdMrkeibkWtPlS9W_npvF9dZ1iXYC1Ins''',
+  '''W4cmdMW98whqn17bSCbQy0A6RU29zknlZ1Rz1oWcXII''',
+  '''buuVBSU8Npb7PW7IYsoKriwAQnOWxs1bd6djw7TKLS4''',
+]

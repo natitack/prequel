@@ -1,0 +1,227 @@
+#!/bin/sh
+# husky runs hooks with `sh -e` and ignores the shebang; re-exec with bash for arrays.
+# shellcheck disable=SC2039
+if [ -z "$BASH_VERSION" ]; then exec bash "$0" "$@"; fi
+
+# Runs the hook of the tree being committed (docs/multi-agent-workflow.md#which-hook-actually-runs).
+# A mismatch would lint one tree and commit another; the `cd` below contains it.
+case $0 in */*) _pc_self=${0%/*} ;; *) _pc_self=. ;; esac
+_pc_self=$(cd -- "$_pc_self" 2>/dev/null && pwd -P) || _pc_self=
+_pc_top=$(git rev-parse --show-toplevel 2>/dev/null) || _pc_top=
+_pc_want=
+[ -n "$_pc_top" ] && { _pc_want=$(cd -- "$_pc_top/.husky" 2>/dev/null && pwd -P) || _pc_want=; }
+if [ -n "$_pc_self" ] && [ -n "$_pc_want" ] && [ "$_pc_self" != "$_pc_want" ]; then
+  echo "⚠️  pre-commit: git resolved this hook inside ${_pc_self%/.husky}"
+  echo "    but this commit is for  $_pc_top"
+  if [ -n "${PRECOMMIT_REEXEC_FROM:-}" ]; then
+    echo "    already handed off once — running in place to avoid a loop."
+  elif [ ! -r "$_pc_want/pre-commit" ]; then
+    echo "    $_pc_want/pre-commit is missing or unreadable — running in place."
+  else
+    echo "    → re-executing $_pc_want/pre-commit"
+    export PRECOMMIT_REEXEC_FROM="${_pc_self%/.husky}"
+    exec bash "$_pc_want/pre-commit" "$@"
+  fi
+fi
+# Mirrors pre-push's `cd` without its exit: infrastructure never blocks a commit.
+[ -n "$_pc_top" ] && cd "$_pc_top"
+unset _pc_self _pc_top _pc_want
+# Telemetry: sourced before anything can exit, so every exit writes a row.
+# shellcheck source=scripts/lib/hook-stats.sh
+[ -r scripts/lib/hook-stats.sh ] && . scripts/lib/hook-stats.sh
+
+# mktemp, not a timestamp: two sibling worktrees' commits must not tee into one log.
+LOG_FILE=$(mktemp "${TMPDIR:-/tmp}/pre-commit-$(date +%Y%m%d-%H%M%S)-XXXXXX.log")
+
+exec > >(tee -a "$LOG_FILE") 2>&1
+
+echo ""
+echo "Running pre-commit checks..."
+echo "   (Full validation runs at push time — this is a quick sanity check)"
+echo "   Full log: $LOG_FILE"
+echo ""
+
+set -e
+
+TOTAL_START=$(date +%s)
+HOOK_VERSION=2
+RUN_ID=$(od -An -N4 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n' || echo "$$")
+REEXEC_FROM="${PRECOMMIT_REEXEC_FROM:-}"; REEXEC_FROM="${REEXEC_FROM##*/}"
+LOAD1=$(awk '{printf "%d", $1}' /proc/loadavg 2>/dev/null || echo 0)
+NCPU=$(nproc 2>/dev/null || echo 0)
+N_CHANGED=0
+LINT_RETRIES=0
+STAGE_NAMES=()
+STAGE_DURATIONS=()
+STAGE_RESULTS=()
+TOTAL_STAGES=2
+
+elapsed_since() {
+  echo $(( $(date +%s) - $1 ))
+}
+
+fmt_duration() {
+  local secs=$1
+  if [ "$secs" -ge 60 ]; then
+    echo "$((secs / 60))m $((secs % 60))s"
+  else
+    echo "${secs}s"
+  fi
+}
+
+record_stage() {
+  STAGE_NAMES+=("$1")
+  STAGE_DURATIONS+=("$2")
+  STAGE_RESULTS+=("$3")
+}
+
+# One row per recorded stage plus `_total`. Schema: docs/pre-push-gate.md#telemetry-pnpm-run-hooksreport.
+emit_stats() {
+  command -v hook_stats_append >/dev/null 2>&1 || return 0
+  local total i branch
+  total=$(elapsed_since "$TOTAL_START")
+  branch=$(git symbolic-ref --short -q HEAD 2>/dev/null) || branch=HEAD
+  {
+    for i in "${!STAGE_NAMES[@]}"; do
+      hook_stats_row pre-commit "$HOOK_VERSION" "$RUN_ID" \
+        "${STAGE_NAMES[$i]}" "${STAGE_DURATIONS[$i]}" "${STAGE_RESULTS[$i]}"
+    done
+    hook_stats_row pre-commit "$HOOK_VERSION" "$RUN_ID" _total "$total" "$1" \
+      "$(printf '"load1":%d,"nproc":%d,"worktree":"%s","branch":"%s","changed_files":%d,"lint_retries":%d,"reexec":"%s"' \
+        "$LOAD1" "$NCPU" "$(basename "$PWD")" "$branch" "$N_CHANGED" "$LINT_RETRIES" "$REEXEC_FROM")"
+  } | hook_stats_append
+}
+
+print_summary() {
+  local total_elapsed
+  total_elapsed=$(elapsed_since "$TOTAL_START")
+
+  echo ""
+  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  echo "✅ PRE-COMMIT PASSED!  ($(fmt_duration "$total_elapsed"))"
+  echo ""
+  for i in "${!STAGE_NAMES[@]}"; do
+    local mark="✅"
+    [ "${STAGE_RESULTS[$i]}" = pass ] || mark="⊘ "
+    printf "   [%d/%d] %-24s %s  %s\n" "$((i + 1))" "$TOTAL_STAGES" "${STAGE_NAMES[$i]}" \
+      "$mark" "$(fmt_duration "${STAGE_DURATIONS[$i]}")"
+  done
+  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  echo ""
+}
+
+CURRENT_STAGE="(unknown)"
+
+on_exit() {
+  EXIT_CODE=$?
+  if [ "$EXIT_CODE" -ne 0 ]; then
+    # Brief sleep so tee can flush buffered output to the log before we read it
+    sleep 0.5
+    local total_elapsed
+    total_elapsed=$(elapsed_since "$TOTAL_START")
+    # /dev/tty, falling back to stderr so the trap never aborts for lack of a controlling tty.
+    local _tty=/dev/stderr
+    if { : > /dev/tty; } 2>/dev/null; then _tty=/dev/tty; fi
+    {
+      echo ""
+      echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+      echo "❌ PRE-COMMIT FAILED: $CURRENT_STAGE  (after $(fmt_duration "$total_elapsed"))"
+      echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+      echo ""
+      echo "   ── Last 50 lines of output ──"
+      tail -50 "$LOG_FILE" | sed 's/^/   /'
+      echo ""
+      echo "   Full log: $LOG_FILE"
+      echo "   Tip:      bash .husky/pre-commit  (run standalone for full output)"
+      echo ""
+    } > "$_tty"
+  fi
+  # `|| true`: under `set -e` a telemetry failure would otherwise become the hook's exit status.
+  emit_stats "$([ "$EXIT_CODE" -eq 0 ] && echo pass || echo fail)" || true
+}
+
+trap on_exit EXIT
+
+# Unit tests run in CI; there is no off-switch, since pre-push records `lint` as covered here.
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "📝 [1/2] Linting and formatting staged files..."
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+CURRENT_STAGE="[1/2] lint-staged"
+STAGE_START=$(date +%s)
+
+# Retries only on .git/index.lock contention, which fails before lint-staged modifies anything.
+LS_LOG=$(mktemp "${TMPDIR:-/tmp}/pre-commit-lintstaged-XXXXXX.log")
+LS_MAX=4
+_ls_attempt=1
+_ls_extra=""
+while :; do
+  set +e
+  # shellcheck disable=SC2086
+  pnpm exec lint-staged $_ls_extra 2>&1 | tee "$LS_LOG"
+  _ls_status=${PIPESTATUS[0]}
+  set -e
+  [ "$_ls_status" -eq 0 ] && break
+  if ! grep -q 'index\.lock' "$LS_LOG"; then
+    rm -f "$LS_LOG"
+    record_stage "lint-staged" "$(elapsed_since "$STAGE_START")" "fail"
+    exit "$_ls_status"
+  fi
+  LINT_RETRIES=$((LINT_RETRIES + 1))
+  if [ "$_ls_attempt" -ge "$LS_MAX" ]; then
+    # Last resort: `--no-stash` skips the backup, so a failing task cannot roll the tree back.
+    if [ -z "$_ls_extra" ]; then
+      echo ""
+      echo "   ⚠ .git/index.lock stayed contended through $LS_MAX attempts."
+      echo "     Running lint-staged ONCE MORE with --no-stash: the checks still run,"
+      echo "     but a failing task cannot roll your working tree back."
+      echo ""
+      _ls_extra="--no-stash"
+      _ls_attempt=1
+      continue
+    fi
+    rm -f "$LS_LOG"
+    record_stage "lint-staged" "$(elapsed_since "$STAGE_START")" "fail"
+    exit "$_ls_status"
+  fi
+  echo ""
+  echo "   ⚠ another git process held .git/index.lock — retrying ($_ls_attempt/$((LS_MAX - 1)))"
+  echo "     Usually your editor's git extension running \`git status\`."
+  echo ""
+  _ls_attempt=$((_ls_attempt + 1))
+  # Waits on the lock, not blind: `git status` can hold it 15s; the cap fails a stuck lock.
+  _ls_waited=0
+  while [ -e .git/index.lock ] && [ "$_ls_waited" -lt 30 ]; do
+    sleep 1
+    _ls_waited=$((_ls_waited + 1))
+  done
+  sleep 1
+done
+rm -f "$LS_LOG"
+
+record_stage "lint-staged" "$(elapsed_since "$STAGE_START")" "pass"
+echo ""
+
+# gitleaks over staged changes after lint-staged re-stages; .gitleaks.toml allowlists fake keys.
+CURRENT_STAGE="[2/2] secret scan"
+STAGE_START=$(date +%s)
+if command -v gitleaks >/dev/null 2>&1; then
+  if ! gitleaks git --pre-commit --staged --redact --no-banner .; then
+    echo ""
+    echo "❌ gitleaks found what looks like a secret in the staged changes (above, redacted)."
+    echo "   Unstage it and keep it out of git. A made-up value in a test goes in .gitleaks.toml,"
+    echo "   allowlisted by its exact value, with the reason."
+    record_stage "secret scan" "$(elapsed_since "$STAGE_START")" "fail"
+    exit 1
+  fi
+  record_stage "secret scan" "$(elapsed_since "$STAGE_START")" "pass"
+else
+  echo "⚠️  gitleaks is not installed: this commit is not scanned. Rebuild the dev container."
+  record_stage "secret scan" "$(elapsed_since "$STAGE_START")" "skip_missing"
+fi
+
+# Counted after lint-staged, which may re-stage files; deletions are excluded (--diff-filter=ACMR).
+# shellcheck source=scripts/lib/changed.sh
+. "$(git rev-parse --show-toplevel)/scripts/lib/changed.sh"
+N_CHANGED=$(changed_files_staged | grep -c . || true)
+
+print_summary

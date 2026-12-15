@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "OpenCode (tmux)",
+      "type": "shell",
+      "command": "tmux new-session -A -s opencode opencode",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

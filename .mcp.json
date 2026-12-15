@@ -1,0 +1,9 @@
+{
+  "$comment": "The MCP servers in Claude Code's `mcpServers` shape: the source `.vscode/mcp.json`, `.zed/settings.json` and `opencode.json` (`gen:opencode`) derive from, and `mcp:check` holds them to it. prequel is this repo's own server: oracles, generators, tests and repo state.",
+  "mcpServers": {
+    "prequel": {
+      "command": "node",
+      "args": ["scripts/mcp/mcp-server.mjs"]
+    }
+  }
+}

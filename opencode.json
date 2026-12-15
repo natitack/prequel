@@ -1,0 +1,52 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "prequel": {
+      "type": "local",
+      "command": [
+        "node",
+        "scripts/mcp/mcp-server.mjs"
+      ],
+      "enabled": true
+    }
+  },
+  "permission": {
+    "read": {
+      "*": "allow",
+      ".env": "deny",
+      "**/.env": "deny",
+      ".env.*": "deny",
+      "**/.env.*": "deny",
+      ".dev.vars": "deny",
+      "**/.dev.vars": "deny",
+      ".dev.vars.*": "deny",
+      "**/.dev.vars.*": "deny",
+      "~/.config/gh/hosts.yml": "deny",
+      "~/.git-credentials": "deny",
+      "~/.wrangler/**": "deny",
+      "~/.config/.wrangler/**": "deny",
+      "~/.ssh/id_*": "deny",
+      "*.example": "allow",
+      "**/*.example": "allow"
+    },
+    "edit": {
+      "*": "allow",
+      ".env": "deny",
+      "**/.env": "deny",
+      ".env.*": "deny",
+      "**/.env.*": "deny",
+      ".dev.vars": "deny",
+      "**/.dev.vars": "deny",
+      ".dev.vars.*": "deny",
+      "**/.dev.vars.*": "deny",
+      "~/.config/gh/hosts.yml": "deny",
+      "~/.git-credentials": "deny",
+      "~/.wrangler/**": "deny",
+      "~/.config/.wrangler/**": "deny",
+      "~/.ssh/id_*": "deny",
+      "*.example": "allow",
+      "**/*.example": "allow"
+    }
+  },
+  "autoupdate": false
+}

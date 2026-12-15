@@ -1,0 +1,15 @@
+[
+  {
+    "label": "OpenCode (tmux)",
+    "command": "tmux new-session -A -s opencode opencode",
+    "use_new_terminal": true,
+    "reveal": "always"
+  },
+  {
+    "label": "Worktrees: resume a conversation",
+    "command": "node scripts/dev/worktree-resume.mjs --pick",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true,
+    "reveal": "always"
+  }
+]

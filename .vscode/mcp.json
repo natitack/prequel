@@ -1,0 +1,13 @@
+{
+  "$comment": [
+    "VS Code's MCP shape for the same servers as the root .mcp.json, which every other harness reads;",
+    "`pnpm run mcp:check` holds the two to one set. VS Code nests them under `servers` and would spell a",
+    "variable `${env:NAME}`. Neither file passes a credential."
+  ],
+  "servers": {
+    "prequel": {
+      "command": "node",
+      "args": ["scripts/mcp/mcp-server.mjs"]
+    }
+  }
+}

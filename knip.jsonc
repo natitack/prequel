@@ -1,0 +1,60 @@
+{
+  "$schema": "https://unpkg.com/knip@latest/schema.json",
+  "ignore": [
+    // A declaration sidecar types a plain-JS .mjs that both plain node and a typed test import.
+    // TypeScript pairs it with the .mjs, but knip resolves the .mjs and never records the sidecar.
+    // Listed by exact path, so a sidecar whose .mjs dies is still reported.
+    "scripts/lib/lucide-geometry.d.mts",
+  ],
+  "workspaces": {
+    // OpenCode loads `.opencode/plugins/*.js` itself; nothing imports them.
+    ".": {
+      "entry": [".opencode/plugins/*.js"],
+    },
+    // One family level deep. knip reaches most .mjs files through the package.json scripts, the
+    // husky hooks and the workflows' `run:` blocks; the entries here are the ones run by path.
+    "scripts": {
+      "entry": ["*/*.{ts,js,cjs}", "lib/vitest-child-coverage.mjs"],
+      // knip's vitest plugin reads `provider: 'custom'` as a package `@vitest/coverage-custom`.
+      "ignoreDependencies": ["@vitest/coverage-custom"],
+    },
+    // packages/shared needs no block: package.json's `exports` names dist/index.js, and knip maps
+    // dist/ back to src/ through tsconfig.json's `"rootDir": null`. Its barrel's exports are not
+    // reported, because the barrel is the toolkit a new product builds on.
+    "packages/product-manifest": {
+      // Its tsconfig keeps `"rootDir": "."`, so knip cannot map `exports`' dist/ targets back to
+      // src/, and the source entries are named here.
+      "entry": ["src/index.ts", "src/*/index.ts"],
+    },
+    "packages/spa-e2e": {
+      "entry": ["src/**/*.mjs"],
+    },
+    // Previews and screens are reached through `import.meta.glob`, which knip does not evaluate.
+    "lab/ui": {
+      "entry": ["index.html", "preview.html", "previews/*.tsx", "screens/*.tsx"],
+    },
+    // `wrangler` is spawned from each worker's directory by scripts/dev/dev-worker.mjs and
+    // scripts/deploy/deploy.mjs, so no script of the worker's own names it.
+    "workers/api-gateway-worker": {
+      "ignoreDependencies": ["wrangler"],
+    },
+    "workers/notes-worker": {
+      "ignoreDependencies": ["wrangler"],
+    },
+    // The step files are entry points: only the specs bddgen generates import them.
+    "workers/notes-app-worker": {
+      "entry": ["e2e/steps/**/*.ts"],
+    },
+  },
+
+  // knip truncates a specifier at its first colon unless it starts with `node:`, so
+  // `cloudflare:test` and `cloudflare:workers` both resolve to the bare name `cloudflare`.
+  // @cloudflare/vitest-plugin provides `cloudflare:test` and never resolves back to itself; there is
+  // no `cloudflare` package to add. This file is .jsonc so the reason can be written down.
+  "ignoreDependencies": ["@cloudflare/vitest-plugin", "cloudflare"],
+  // System binaries, not npm dependencies: `ss` (dev-slot liveness), `findmnt` (the gateway
+  // suite's filesystem probe), `gitleaks` (the secret scan) and `opencode` (setup's version check).
+  "ignoreBinaries": ["findmnt", "gitleaks", "opencode", "ss"],
+  "ignoreExportsUsedInFile": true,
+  "exclude": ["duplicates"],
+}
