@@ -1,0 +1,112 @@
+name: Nightly
+
+# The soft gates: advisory, so nothing here can fail a merge. One tracking issue, labelled
+# `nightly`, holds the current findings and is closed when a run is clean.
+
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    name: Nightly advisory checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/setup-node
+
+      # `continue-on-error` keeps the job going; `steps.<id>.outcome` keeps each result.
+      - name: Dependency vulnerability audit
+        id: audit
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/oracles/check-vulnerabilities.sh 2>&1 | tee "$RUNNER_TEMP/audit.log"
+
+      - name: Assertion density
+        id: density
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/oracles/check-assertion-density.sh 2>&1 | tee "$RUNNER_TEMP/density.log"
+
+      - name: Benchmarks
+        id: bench
+        continue-on-error: true
+        shell: bash
+        run: pnpm --filter @workers/shared bench 2>&1 | tee "$RUNNER_TEMP/bench.log"
+
+      - name: Render the report
+        id: report
+        env:
+          AUDIT: ${{ steps.audit.outcome }}
+          DENSITY: ${{ steps.density.outcome }}
+          BENCH: ${{ steps.bench.outcome }}
+        run: |
+          set -euo pipefail
+          logs="$RUNNER_TEMP"
+          # An audit that could not reach the registry prints `SKIPPED:`, so it is not clean.
+          if [ "$AUDIT" = success ] && grep -q '^SKIPPED:' "$logs/audit.log"; then
+            AUDIT=skipped
+          fi
+          icon() { if [ "$1" = success ]; then echo "ok"; else echo "WARN"; fi; }
+          {
+            echo "Nightly advisory run against \`main\` at \`${GITHUB_SHA:0:8}\`."
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Dependency audit (production, high and critical) | $(icon "$AUDIT") $AUDIT |"
+            echo "| Assertion density | $(icon "$DENSITY") $DENSITY |"
+            echo "| @workers/shared benchmarks | $(icon "$BENCH") $BENCH |"
+            echo ""
+            if [ "$AUDIT" != success ]; then
+              echo "<details><summary>Dependency audit</summary>"; echo ""
+              echo '```'; tail -60 "$logs/audit.log"; echo '```'; echo "</details>"; echo ""
+            fi
+            # Density exits 0 by design, so its summary is always shown.
+            echo "<details><summary>Assertion density</summary>"; echo ""
+            echo '```'; grep -E '^(📈|📁|⚠|✅)' "$logs/density.log" || true; echo '```'
+            echo "</details>"; echo ""
+            echo "<details><summary>Benchmarks</summary>"; echo ""
+            echo '```'; tail -60 "$logs/bench.log"; echo '```'; echo "</details>"; echo ""
+            echo "<sub>[run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) · edited in place by \`.github/workflows/nightly.yml\`</sub>"
+          } > "$logs/report.md"
+          cat "$logs/report.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$AUDIT" = success ] && [ "$BENCH" = success ]; then
+            echo "clean=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "clean=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open, update or close the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEAN: ${{ steps.report.outputs.clean }}
+          TITLE: 'Nightly advisory checks: main'
+        run: |
+          set -euo pipefail
+          gh label create nightly --color ededed \
+            --description "Opened and edited by .github/workflows/nightly.yml" 2>/dev/null || true
+          num=$(gh issue list --label nightly --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ "$CLEAN" = "true" ]; then
+            if [ -n "$num" ]; then
+              gh issue close "$num" --comment "Every nightly advisory check is clean as of \`${GITHUB_SHA:0:8}\`."
+            fi
+            exit 0
+          fi
+          # Edited in place: the body is the current state, and its edit history is the log.
+          if [ -n "$num" ]; then
+            gh issue edit "$num" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh issue create --title "$TITLE" --label nightly --body-file "$RUNNER_TEMP/report.md"
+          fi

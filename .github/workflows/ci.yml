@@ -1,0 +1,187 @@
+name: CI
+
+# `CI Status Check`, the last job, is the one check the ruleset requires. A path filter here would
+# leave a pull request with no check at all, so this workflow runs on every one.
+# docs/CI_CD.md#what-ciyml-checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  TURBO_NO_UPDATE_NOTIFIER: 1
+
+jobs:
+  oracles:
+    name: Oracles
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # the migration check diffs against the base branch
+      - uses: ./.github/actions/setup-node
+      - name: Build the dist-emitting packages
+        run: pnpm exec turbo run build --filter='./packages/*' --concurrency 2
+      # Every script in `.github/ci-oracles.json`, past a failure, so one run names them all.
+      - name: Oracles
+        run: pnpm run oracles:run
+      - name: Migration safety
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: bash scripts/oracles/validate-migrations.sh "origin/$BASE_REF"
+      # The oracles' own suites: each runs its oracle against fixtures it builds.
+      - name: Oracle shell suites
+        run: |
+          fail=0
+          for suite in scripts/__tests__/*.test.sh; do
+            echo "::group::$suite"
+            bash "$suite" || { echo "::error::$suite failed"; fail=1; }
+            echo "::endgroup::"
+          done
+          exit "$fail"
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/setup-node
+      # Type-aware rules read the packages' emitted declarations.
+      - name: Build the dist-emitting packages
+        run: pnpm exec turbo run build --filter='./packages/*' --concurrency 2
+      - run: pnpm run lint
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/setup-node
+      - run: pnpm run typecheck
+
+  # Split on vitest config boundaries; `ci-test-split:check` proves each suite runs in exactly
+  # one entry.
+  tests:
+    name: Tests · ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: packages
+            run: |
+              pnpm run test:shared:coverage
+              pnpm run test:react-ui:coverage
+              pnpm run test:product-manifest:coverage
+              pnpm run test:client-runtime:coverage
+              pnpm run test:spa-host:coverage
+              pnpm run test:ui-inspector:coverage
+          - suite: workers
+            run: pnpm run test:workers:coverage
+          - suite: react
+            run: pnpm run test:react:coverage
+          - suite: tooling
+            run: |
+              pnpm run test:scripts:coverage
+              pnpm run test:lab-ui
+              pnpm run test:spa-e2e
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # the tooling suite reads history
+      - uses: ./.github/actions/setup-node
+      - uses: ./.github/actions/setup-gitleaks
+      - name: Build the dist-emitting packages
+        run: pnpm exec turbo run build --filter='./packages/*' --concurrency 2
+      - name: Test
+        run: ${{ matrix.run }}
+
+  gitleaks:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-gitleaks
+      # The pull request's commits, or a push's; a dispatched run scans the whole history.
+      - name: Scan the new commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
+            gitleaks git --redact --no-banner .
+          else
+            gitleaks git --log-opts="${BASE}..HEAD" --redact --no-banner .
+          fi
+
+  e2e:
+    name: SPA E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/setup-node
+      - name: Build the dist-emitting packages
+        run: pnpm exec turbo run build --filter='./packages/*' --concurrency 2
+      - name: Install Chromium
+        run: pnpm --filter @workers/spa-e2e exec playwright install --with-deps chromium
+      # Every worker that declares `test:e2e`, each serving its own built SPA with routes mocked.
+      - run: pnpm run test:e2e:apps
+      - name: Upload the Playwright reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: playwright-reports
+          path: workers/*/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  build:
+    name: Build · bundle size
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/setup-node
+      - run: pnpm run build
+      - run: bash scripts/oracles/check-bundle-size.sh
+
+  # The required check. A job that failed, was cancelled or was skipped fails it.
+  ci-success:
+    name: CI Status Check
+    if: ${{ always() }}
+    needs: [oracles, lint, typecheck, tests, gitleaks, e2e, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | node -e '
+            const needs = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            let failed = 0;
+            for (const [job, { result }] of Object.entries(needs)) {
+              const ok = result === "success";
+              if (!ok) failed++;
+              console.log(`${ok ? "ok  " : "FAIL"} ${job}: ${result}`);
+            }
+            if (Object.keys(needs).length === 0 || failed > 0) process.exit(1);
+          '

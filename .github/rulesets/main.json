@@ -1,0 +1,51 @@
+{
+  "_comment": [
+    "The merge gate for the default branch. `pnpm run repo:protect` applies it, matched by `name`;",
+    "the API rejects `_comment`, so the script strips it. docs/CI_CD.md#required-check",
+    "",
+    "- The required context is `CI Status Check`: ci.yml's last job, by its `name:`, which is what",
+    "  GitHub matches. `gate-name:check` fails a rename, and ci.yml never gains a path filter.",
+    "- required_approving_review_count is 0: GitHub refuses an approval of your own pull request,",
+    "  so 1 would block a solo maintainer. A pull request is still required, and CI gates it.",
+    "- strict_required_status_checks_policy is false: up to date is not required, so a merge does",
+    "  not wait on a rebase and a second CI run. ci.yml runs again on each push to main.",
+    "- allowed_merge_methods omits `merge`, since required_linear_history refuses merge commits.",
+    "- bypass_actors is empty: the escape hatch is setting enforcement to `disabled`, which is",
+    "  visible, rather than a standing bypass of every rule."
+  ],
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "include": ["~DEFAULT_BRANCH"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "required_linear_history" },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": true,
+        "required_reviewers": [],
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": false,
+        "allowed_merge_methods": ["squash", "rebase"]
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [{ "context": "CI Status Check" }]
+      }
+    }
+  ]
+}

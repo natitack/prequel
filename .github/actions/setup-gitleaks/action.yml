@@ -1,0 +1,42 @@
+name: 'Setup gitleaks'
+description: >-
+  Put the pinned gitleaks on PATH, verified against its checksum. A no-op when the runner already
+  has that version.
+
+# The version and the checksum move together, and with `.devcontainer/Dockerfile`'s pin, which the
+# pre-commit hook's copy comes from; scripts/__tests__/gitleaks-pin.test.mjs holds the two equal.
+
+inputs:
+  version:
+    description: 'The release, without the leading `v`.'
+    required: false
+    default: '8.30.1'
+  sha256:
+    description: 'SHA-256 of `gitleaks_<version>_linux_x64.tar.gz`.'
+    required: false
+    default: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install gitleaks
+      shell: bash
+      env:
+        GITLEAKS_VERSION: ${{ inputs.version }}
+        GITLEAKS_SHA256: ${{ inputs.sha256 }}
+      run: |
+        set -euo pipefail
+        have="$(command -v gitleaks >/dev/null && gitleaks version || true)"
+        if [ "$have" = "${GITLEAKS_VERSION}" ]; then
+          echo "gitleaks ${GITLEAKS_VERSION} is already on PATH"
+          exit 0
+        fi
+        dir="${RUNNER_TEMP}/gitleaks-${GITLEAKS_VERSION}"
+        mkdir -p "$dir"
+        tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+        curl -fsSL --retry 3 --max-time 120 -o "$dir/$tarball" \
+          "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+        echo "${GITLEAKS_SHA256}  $dir/$tarball" | sha256sum -c -
+        tar -xzf "$dir/$tarball" -C "$dir" gitleaks
+        echo "$dir" >> "$GITHUB_PATH"
+        "$dir/gitleaks" version

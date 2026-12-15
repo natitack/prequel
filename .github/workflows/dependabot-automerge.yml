@@ -1,0 +1,36 @@
+name: Dependabot auto-merge
+
+# Turns on auto-merge for Dependabot's minor and patch pull requests, which GitHub squash-merges
+# once `CI Status Check` passes; majors and the better-auth group wait for a person. It needs
+# "Allow auto-merge" in the repository settings and the ruleset applied: docs/CI_CD.md#dependabot
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  automerge:
+    name: Enable auto-merge
+    # The author, not `github.actor`: a re-run a person starts is still Dependabot's pull request.
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == github.event.pull_request.head.repo.full_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Read the update's metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Enable auto-merge for a minor or patch update
+        if: >-
+          ${{ steps.meta.outputs.dependency-group != 'better-auth'
+              && (steps.meta.outputs.update-type == 'version-update:semver-minor'
+                  || steps.meta.outputs.update-type == 'version-update:semver-patch') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"

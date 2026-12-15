@@ -1,0 +1,43 @@
+name: Actions Cache GC
+
+# Daily prune of superseded Actions cache entries: each lockfile change leaves a pnpm store
+# entry behind, and this keeps the newest of each key prefix, under the repository's 10 GB cap.
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'List what would be deleted without deleting it'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write # prune-actions-caches.sh deletes superseded cache entries
+
+jobs:
+  prune:
+    name: Prune superseded Actions cache entries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Prune superseded Actions cache entries
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+          # An `if`, not `[ ... ] && ...`: under `set -e` a false test fails the step.
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+
+          echo '### Actions cache prune' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/ci/prune-actions-caches.sh "${args[@]}" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

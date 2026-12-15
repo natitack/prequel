@@ -1,0 +1,3 @@
+# Blank issues stay enabled: agents file issues with `gh issue create --body-file`, which skips
+# templates. The conventions are in docs/git-workflow-guide.md#issue-lifecycle.
+blank_issues_enabled: true

@@ -1,0 +1,60 @@
+# Grouped minor and patch updates auto-merge once `CI Status Check` passes; a major waits for a
+# person. The cooldown matches pnpm-workspace.yaml's `minimumReleaseAge`: docs/CI_CD.md#dependabot
+
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    ignore:
+      # Held to the `.nvmrc` major by syncpack; it moves with Node, by hand.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+    # A dependency joins the first group that matches it, so better-auth is listed first.
+    groups:
+      # Pinned exactly and moved together, never auto-merged: docs/versions.md#better-auth
+      better-auth:
+        patterns: ['better-auth', '@better-auth/*']
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: devcontainers
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      devcontainers-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /.devcontainer
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      docker-minor-patch:
+        update-types: [minor, patch]
