@@ -51,7 +51,12 @@
   // `cloudflare:test` and `cloudflare:workers` both resolve to the bare name `cloudflare`.
   // @cloudflare/vitest-plugin provides `cloudflare:test` and never resolves back to itself; there is
   // no `cloudflare` package to add. This file is .jsonc so the reason can be written down.
-  "ignoreDependencies": ["@cloudflare/vitest-plugin", "cloudflare"],
+  // claude-agent-acp is Zed's Claude Code server, started by path from scripts/dev/agent-acp.sh.
+  "ignoreDependencies": [
+    "@cloudflare/vitest-plugin",
+    "cloudflare",
+    "@agentclientprotocol/claude-agent-acp",
+  ],
   // System binaries, not npm dependencies: `ss` (dev-slot liveness), `findmnt` (the gateway
   // suite's filesystem probe), `gitleaks` (the secret scan) and `opencode` (setup's version check).
   "ignoreBinaries": ["findmnt", "gitleaks", "opencode", "ss"],

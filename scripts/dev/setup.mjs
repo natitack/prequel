@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
  * `pnpm run setup`: from a fresh dev container to a working setup. It does each step that needs
- * no person, then prints the sign-ins left: GitHub, Cloudflare (only to deploy) and one model
- * provider for an agent. It reads no credential, only whether one is there.
- * docs/devcontainer.md
+ * no person, then prints the sign-ins left: GitHub, Cloudflare and one model route for an agent.
+ * It reads no credential, only whether one is there. docs/devcontainer.md
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -31,13 +30,15 @@ export function checklist({ gh, wrangler, ai, opencode = {} }) {
   if (!gh) left.push('Sign in to GitHub (kept in a volume across rebuilds): gh auth login');
   if (!wrangler)
     left.push(
-      'Sign in to Cloudflare, needed only to deploy: pnpm exec wrangler login --callback-host 0.0.0.0' +
-        '  (or --device where the browser cannot reach port 8976)'
+      'Sign in to Cloudflare, to deploy and to give the agents a model through AI Gateway: ' +
+        'pnpm run cf:login (wrangler login, then ai:gateway;' +
+        ' `-- --device` where the browser cannot reach port 8976)'
     );
   if (!ai)
     left.push(
-      'Give an agent a model: run `claude` and sign in, or export ANTHROPIC_API_KEY on the host ' +
-        'before the container starts, or `opencode auth login`'
+      'Give an agent a model: `pnpm run ai:gateway` (paid from Cloudflare credits), or run ' +
+        '`claude` and sign in, or `opencode auth login`, or export ANTHROPIC_API_KEY or ' +
+        'OPENROUTER_API_KEY on the host before the container starts'
     );
   if (opencode.installed && opencode.installed !== opencode.pinned)
     left.push(
@@ -98,11 +99,12 @@ export async function run({ argv = [], deps = realDeps(), say = console.log } = 
   const wrangler = deps.sh(['pnpm', 'exec', 'wrangler', 'auth', 'token']) === 0;
   say(`${mark(wrangler)} wrangler is signed in to Cloudflare`);
 
+  const route = env.PREQUEL_AI_ROUTE;
   const ai =
-    Boolean(env.ANTHROPIC_API_KEY || env.OPENROUTER_API_KEY) ||
+    Boolean(route || env.ANTHROPIC_API_KEY || env.OPENROUTER_API_KEY) ||
     deps.exists(deps.claudeCredentials) ||
     deps.exists(deps.opencodeAuth);
-  say(`${mark(ai)} an agent has a model provider`);
+  say(`${mark(ai)} an agent has a model route${route ? ` (${route})` : ''}`);
 
   const opencode = deps.opencode();
   const left = checklist({ gh, wrangler, ai, opencode });

@@ -52,13 +52,36 @@ same list while anything is missing.
 
 1. **GitHub:** `gh auth login`. It prints a device code to enter in a host browser.
    `post-start.sh` then wires git to it (`gh auth setup-git`).
-2. **Cloudflare:** `pnpm exec wrangler login --callback-host 0.0.0.0`. The browser on the host
-   finishes at `localhost:8976`, which the container publishes; `--callback-host 0.0.0.0` makes
-   wrangler listen where that published port reaches. Check with `pnpm exec wrangler whoami`.
-3. **An agent**, Claude Code or OpenCode or both:
-   - Claude Code: export `ANTHROPIC_API_KEY` on the host before the container is created, or run
-     `claude` and sign in with `/login`.
-   - OpenCode: `opencode auth login`, or export `OPENROUTER_API_KEY` on the host.
+2. **Cloudflare, and the agents' model:** `pnpm run cf:login`. It runs
+   `wrangler login --callback-host 0.0.0.0`: the browser on the host finishes at `localhost:8976`,
+   which the container publishes, and `--callback-host 0.0.0.0` makes wrangler listen where that
+   port reaches (`pnpm run cf:login -- --device` instead where it cannot). Then, unless a key
+   already gives the agents a model, it runs `pnpm run ai:gateway` ([Model routes](#model-routes)).
+
+### Model routes
+
+Every shell sources `scripts/dev/ai-env.sh` (through `bash-env.sh`), as does `agent-acp.sh`, which
+Zed starts for an agent thread ([zed.md](zed.md#agents)). It picks one route for Claude Code and
+OpenCode, first match wins, and exports it as `PREQUEL_AI_ROUTE`:
+
+| Route        | When                          | What it exports                                                     |
+| ------------ | ----------------------------- | ------------------------------------------------------------------- |
+| `anthropic`  | `ANTHROPIC_API_KEY` is set    | nothing: both agents read the key                                   |
+| `openrouter` | `OPENROUTER_API_KEY` is set   | Claude Code's `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN`       |
+| `gateway`    | `pnpm run ai:gateway` has run | `ANTHROPIC_BASE_URL` and `ANTHROPIC_CUSTOM_HEADERS` for the gateway |
+| none         | none of these                 | nothing, so a `claude` `/login` or `opencode auth login` applies    |
+
+`PREQUEL_AI=anthropic|openrouter|gateway|off` forces one; `off` keeps a Claude subscription login in
+charge even with the gateway set up. Claude Code's `/status` shows the base URL in use.
+
+`pnpm run ai:gateway` (`scripts/dev/ai-gateway.mjs`) finds or creates the gateway `prequel` (no
+caching, no prompt logs) and an API token with **Account · AI Gateway · Run**, both with the
+wrangler login when Cloudflare allows it. Where it does not, it prints the dashboard's token page,
+prefilled when it can be, and takes the token at a hidden prompt. The token goes to
+`~/.local/share/prequel/ai-gateway.env` (mode 600, on a volume), and OpenCode's Anthropic provider
+is pointed at the gateway in OpenCode's own user config under `~/.config/opencode/`. Requests are
+paid from the account's Unified Billing credits, bought under AI Gateway in the dashboard;
+Cloudflare adds 5% to each purchase. `pnpm run ai:gateway -- --remove` takes both back out.
 
 The two keys pass through from the environment of whatever starts the container (the editor, or
 `docker compose`). An unset host variable stays unset in the container, and `bash-env.sh` unsets an

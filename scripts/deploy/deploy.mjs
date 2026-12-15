@@ -135,19 +135,18 @@ async function cfGet(token, path) {
   return { ok: res.ok && body.success, result: body.result, errors: body.errors ?? [] };
 }
 
-export async function resolveAccount() {
+/** wrangler's own login (OAuth or CLOUDFLARE_API_TOKEN), and the one account it reaches. */
+export async function cloudflareLogin() {
   let auth;
   try {
     auth = JSON.parse(
       wrangler('workers/api-gateway-worker', ['auth', 'token', '--json'], { capture: true })
     );
   } catch {
-    throw new Error(
-      'not logged in to Cloudflare: run `pnpm exec wrangler login`, then deploy again'
-    );
+    throw new Error('not logged in to Cloudflare: run `pnpm exec wrangler login`, then try again');
   }
   if (auth.type !== 'oauth' && auth.type !== 'api_token') {
-    throw new Error('deploy needs an OAuth login or CLOUDFLARE_API_TOKEN, not a global API key');
+    throw new Error('this needs an OAuth login or CLOUDFLARE_API_TOKEN, not a global API key');
   }
   let accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   if (!accountId) {
@@ -162,7 +161,12 @@ export async function resolveAccount() {
     }
     accountId = accounts.result[0].id;
   }
-  const sub = await cfGet(auth.token, `/accounts/${accountId}/workers/subdomain`);
+  return { token: auth.token, accountId };
+}
+
+export async function resolveAccount() {
+  const { token, accountId } = await cloudflareLogin();
+  const sub = await cfGet(token, `/accounts/${accountId}/workers/subdomain`);
   if (!sub.ok || !sub.result?.subdomain) {
     throw new Error(
       'this account has no workers.dev subdomain yet: open the Cloudflare dashboard, ' +

@@ -15,13 +15,17 @@ example product is **Notes**: an invite-only notes app with passkeys and magic l
    VS Code (**Dev Containers: Reopen in Container**). The container installs Node, pnpm, the
    dependencies, the git hooks, Playwright's browser, Claude Code and OpenCode by itself
    ([docs/devcontainer.md](docs/devcontainer.md)).
-2. **Sign in three times** ([details](docs/devcontainer.md#sign-in)):
+2. **Sign in twice** ([details](docs/devcontainer.md#sign-in)):
 
    ```bash
-   gh auth login                                          # GitHub, by device code
-   pnpm exec wrangler login --callback-host 0.0.0.0       # Cloudflare; or --device
-   claude                                                 # then /login, or ANTHROPIC_API_KEY; or: opencode auth login
+   gh auth login          # GitHub, by device code
+   pnpm run cf:login      # Cloudflare, then the agents' model through AI Gateway
    ```
+
+   Claude Code and OpenCode then reach their model through Cloudflare AI Gateway, paid from the
+   account's credits, in terminals and in Zed's agent panel. An `ANTHROPIC_API_KEY` or
+   `OPENROUTER_API_KEY` exported on the host overrides it
+   ([model routes](docs/devcontainer.md#model-routes)).
 
 3. **Run it:**
 

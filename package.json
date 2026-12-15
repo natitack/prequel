@@ -116,9 +116,12 @@
     "prepare": "husky",
     "deploy": "node scripts/deploy/deploy.mjs",
     "deploy:ci": "node scripts/deploy/deploy-ci.mjs",
-    "repo:protect": "node scripts/ci/repo-protect.mjs"
+    "repo:protect": "node scripts/ci/repo-protect.mjs",
+    "ai:gateway": "node scripts/dev/ai-gateway.mjs",
+    "cf:login": "bash scripts/dev/cf-login.sh"
   },
   "devDependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.115.1",
     "@cloudflare/vitest-plugin": "^1.4.8",
     "@eslint-react/eslint-plugin": "^5.28.8",
     "@eslint/js": "^10.0.1",

@@ -47,33 +47,33 @@ pids start over in a new container, and Zed's proxy would otherwise act on a sta
 ## Agents
 
 Zed reads external agents only from the user settings file on the host, so nothing in the container
-build can add them. Add them once per machine: **Agent Settings → External Agents → Add Agent**, or
-paste into Zed's settings (`zed: open settings`):
+build can add them. Paste these once per machine into Zed's settings (`zed: open settings`):
 
 ```json
 "agent_servers": {
-  "claude-acp": { "type": "registry" },
-  "opencode": { "type": "registry" }
+  "Claude Code (prequel)": {
+    "type": "custom",
+    "command": "bash",
+    "args": ["/workspaces/prequel/scripts/dev/agent-acp.sh", "claude"],
+    "env": {}
+  },
+  "OpenCode (prequel)": {
+    "type": "custom",
+    "command": "bash",
+    "args": ["/workspaces/prequel/scripts/dev/agent-acp.sh", "opencode"],
+    "env": {}
+  }
 }
 ```
 
-Zed installs each one the first time a thread starts with it, and in a dev container project the
-agent runs inside the container, where the checkout, `pnpm` and the sign-ins are. Each agent owns its
-authentication:
-
-- **Claude Code** uses `ANTHROPIC_API_KEY` when the container has it; otherwise run `/login` in a
-  Claude thread, or `claude` in a terminal. Either login lands on the `claude` volume.
-- **OpenCode** uses what `opencode auth login` stored, or `OPENROUTER_API_KEY`.
-
-Registry agents are Zed's versions, not the container's: the `claude` in the image and OpenCode at
-`opencode-pin.sh` are what a terminal runs. To run the container's OpenCode in Zed instead, add a
-custom agent:
-
-```json
-"agent_servers": {
-  "OpenCode (container)": { "type": "custom", "command": "opencode", "args": ["acp"], "env": {} }
-}
-```
+In a dev container project the agent runs inside the container, where the checkout, `pnpm` and the
+sign-ins are. `agent-acp.sh` takes the same [model route](devcontainer.md#model-routes) a terminal
+takes, the Cloudflare AI Gateway by default, before it starts the agent, so a thread needs no key
+and no `env` of its own. It starts the workspace's pinned Claude adapter
+(`@agentclientprotocol/claude-agent-acp`, kept current by Dependabot) or the image's OpenCode
+(`opencode acp`). With no route, `/login` in a Claude thread signs in instead, onto the `claude`
+volume. Zed's registry agents (`"claude-acp": { "type": "registry" }`) work too, but they are Zed's
+versions and take no route.
 
 Zed's own agent reads one instructions file, the first it finds in a fixed order. Point it at
 [AGENTS.md](../AGENTS.md) at the start of a thread if it picked up another.
