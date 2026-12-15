@@ -1,0 +1,137 @@
+# Dev Container
+
+The container definition lives in [.devcontainer/](../.devcontainer/). Open the repository folder in
+**Zed** ([zed.md](./zed.md)) or in VS Code (**Dev Containers: Reopen in Container**). The container
+builds and provisions itself; what is left afterwards is three sign-ins.
+
+## What it installs
+
+| Where            | What                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| Image            | Node 24 (matching `.nvmrc`), corepack for the pnpm `packageManager` pins, `jq`, `ss`         |
+| Image            | gitleaks at a pinned version and checksum, the binary the pre-commit hook scans with         |
+| Image            | Claude Code, from the official native installer (`~/.local/bin/claude`); it updates itself   |
+| Image            | Playwright's system libraries for Chromium; starship, fzf, bat, fd, eza, zoxide, delta, tmux |
+| Feature          | GitHub CLI (`gh`), pinned in `devcontainer-lock.json`                                        |
+| `post-create.sh` | corepack's pnpm, and the checkout trusted as a git `safe.directory`                          |
+| `post-create.sh` | `pnpm install`, `pnpm run worktree:init` (git hooks, built packages), Playwright's Chromium  |
+| `post-create.sh` | OpenCode at the version in `opencode-pin.sh`, the shell configuration, then `pnpm run setup` |
+| `post-start.sh`  | `gh auth setup-git` when `gh` is signed in, and git identity from the volume                 |
+| `post-start.sh`  | Drops a VS Code git or Docker credential helper whose `/tmp` script is gone                  |
+| `post-start.sh`  | Prints the sign-ins still owed (`auth-status.sh`)                                            |
+
+## How it starts
+
+[docker-compose.yml](../.devcontainer/docker-compose.yml) defines one service, `dev`. Its command
+is [container-start.sh](../.devcontainer/container-start.sh) in front of `sleep infinity`, and on
+every start that script runs `post-create.sh` and then `post-start.sh`, in the background, as
+`node`, under one lock. That is what provisions the container under Zed, which runs no lifecycle
+hooks. VS Code also runs both hooks as `postCreateCommand` and `postStartCommand`; they wait on the
+same lock, so VS Code attaches once provisioning has finished. `post-create.sh` leaves a `created`
+marker and exits early when it finds one, so it runs once per container; `post-start.sh` is cheap
+and idempotent, so running it twice is harmless.
+
+Provisioning state is in `~/.local/state/prequel/container/`:
+
+```bash
+cat ~/.local/state/prequel/container/status   # running <hook>, then ok or failed <hook> (exit <n>)
+less ~/.local/state/prequel/container/log     # everything the two hooks printed
+```
+
+No step is fatal: a failed install is logged as a `WARNING` and the run goes on. To run them again:
+
+```bash
+bash .devcontainer/post-create.sh --force
+bash .devcontainer/post-start.sh
+```
+
+## Sign in
+
+`bash .devcontainer/auth-status.sh` lists what is done and what is not, and a new terminal prints the
+same list while anything is missing.
+
+1. **GitHub:** `gh auth login`. It prints a device code to enter in a host browser.
+   `post-start.sh` then wires git to it (`gh auth setup-git`).
+2. **Cloudflare:** `pnpm exec wrangler login --callback-host 0.0.0.0`. The browser on the host
+   finishes at `localhost:8976`, which the container publishes; `--callback-host 0.0.0.0` makes
+   wrangler listen where that published port reaches. Check with `pnpm exec wrangler whoami`.
+3. **An agent**, Claude Code or OpenCode or both:
+   - Claude Code: export `ANTHROPIC_API_KEY` on the host before the container is created, or run
+     `claude` and sign in with `/login`.
+   - OpenCode: `opencode auth login`, or export `OPENROUTER_API_KEY` on the host.
+
+The two keys pass through from the environment of whatever starts the container (the editor, or
+`docker compose`). An unset host variable stays unset in the container, and `bash-env.sh` unsets an
+empty one, since an empty key reads as an invalid one. A key changed on the host reaches the
+container only when it is recreated ([Rebuilding](#rebuilding)).
+
+Set a git identity once; it is kept on a volume:
+
+```bash
+git config --file ~/.local/share/prequel/gitconfig user.name  "Your Name"
+git config --file ~/.local/share/prequel/gitconfig user.email "you@example.com"
+bash .devcontainer/post-start.sh
+```
+
+## What survives a rebuild
+
+A rebuild replaces the container and its home directory. Named volumes, which Compose creates on
+first start, keep everything a sign-in writes:
+
+| Volume            | Mounted at                | Holds                                                                      |
+| ----------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `claude`          | `~/.claude`               | Claude Code's login, settings and `.claude.json` (via `CLAUDE_CONFIG_DIR`) |
+| `gh`              | `~/.config/gh`            | The GitHub CLI token                                                       |
+| `wrangler`        | `~/.config/.wrangler`     | wrangler's OAuth login                                                     |
+| `opencode-config` | `~/.config/opencode`      | OpenCode's configuration                                                   |
+| `opencode-data`   | `~/.local/share/opencode` | OpenCode's auth and sessions                                               |
+| `data`            | `~/.local/share/prequel`  | Worktrees, their pnpm store, and the git identity file                     |
+| `cache`           | `~/.cache`                | corepack's pnpm, the Playwright browser, other caches                      |
+| `history`         | `/commandhistory`         | Shell history                                                              |
+
+The checkout is a bind mount, so it survives too, and so does its pnpm store, `.pnpm-store/` inside
+it: pnpm hardlinks only within one filesystem, so the store has to share the checkout's.
+
+Volumes take their names from the Compose project, `prequel`: rename `name:` in
+`docker-compose.yml` in a fork, or two projects share one set. `docker compose -f
+.devcontainer/docker-compose.yml down -v` deletes them, sign-ins included.
+
+## Ports
+
+`docker-compose.yml` publishes three ports on the host's loopback, for every editor:
+
+| Port | What                                                               |
+| ---- | ------------------------------------------------------------------ |
+| 1900 | The front door to the dev stack: `http://<product>.localhost:1900` |
+| 5199 | The design lab                                                     |
+| 8976 | `wrangler login`'s OAuth callback                                  |
+
+VS Code also forwards any other port a process opens, silently. Zed forwards nothing else; reach
+other ports from a container shell. A host process already holding one of the three makes the
+container fail to start.
+
+## Rebuilding
+
+VS Code: **Dev Containers: Rebuild Container**. Zed has no rebuild command: quit it, remove the
+container from a host terminal, and open the folder again.
+
+```bash
+docker compose -f .devcontainer/docker-compose.yml rm -sf dev
+```
+
+## Troubleshooting
+
+- **`wrangler login` never completes.** The callback did not reach the container. Use
+  `pnpm exec wrangler login --device`, which needs no callback. Or add `--browser=false` to the
+  login above, open the URL it prints in a host browser, and check from the host that `docker ps`
+  shows `127.0.0.1:8976->8976/tcp`.
+- **Commands are missing or `node_modules` is empty.** Provisioning failed or is still running: read
+  `~/.local/state/prequel/container/status` and `log`, then rerun `post-create.sh --force`.
+- **`claude` asks to set up again after a rebuild.** `CLAUDE_CONFIG_DIR` must be `/home/node/.claude`
+  (`echo $CLAUDE_CONFIG_DIR`); the image sets it.
+- **The container will not start: port is already allocated.** Something on the host holds 1900,
+  5199 or 8976. Stop it, or change the host side of that mapping in `docker-compose.yml`.
+- **`git` reports dubious ownership.** `post-create.sh` adds the checkout to `safe.directory`;
+  `git config --global --add safe.directory "$PWD"` does it by hand.
+
+More: [troubleshooting.md](./troubleshooting.md), [AGENTS.md](../AGENTS.md), [README.md](../README.md).
