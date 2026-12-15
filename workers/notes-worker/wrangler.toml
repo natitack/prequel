@@ -1,0 +1,73 @@
+name = "notes-worker"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+compatibility_flags = ["nodejs_compat"]
+# Backend worker, reachable only through the gateway's `NOTES_WORKER` binding, never a route.
+workers_dev = false
+
+[dev]
+port = 8813
+ip = "0.0.0.0"
+inspector_port = 9255
+
+[vars]
+WORKER_ID = "notes-worker"
+ENVIRONMENT = "local"
+
+# Names read from the environment but not in `[vars]` belong here: `wrangler dev` binds only these.
+[secrets]
+required = [
+  "GATEWAY_SECRET",
+  "DEBUG_AUTH_TOKEN",
+]
+
+# No database_id: `wrangler deploy` provisions the database on first deploy and binds it by name.
+[[d1_databases]]
+binding = "NOTES_DB"
+database_name = "notes-db-dev"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true
+
+[env.staging]
+name = "notes-worker-staging"
+# `workers_dev = false` alone is not enough: an inherited `preview_urls` leaves a public origin.
+preview_urls = false
+workers_dev = false
+
+[env.staging.vars]
+WORKER_ID = "notes-worker-staging"
+ENVIRONMENT = "staging"
+
+# Empty so `wrangler deploy` need not find every name already set remotely.
+[env.staging.secrets]
+required = []
+
+[[env.staging.d1_databases]]
+binding = "NOTES_DB"
+database_name = "notes-db-staging"
+migrations_dir = "migrations"
+
+[env.staging.observability]
+enabled = true
+
+[env.production]
+name = "notes-worker"
+preview_urls = false
+workers_dev = false
+
+[env.production.vars]
+WORKER_ID = "notes-worker"
+ENVIRONMENT = "production"
+
+[env.production.secrets]
+required = []
+
+[[env.production.d1_databases]]
+binding = "NOTES_DB"
+database_name = "notes-db"
+migrations_dir = "migrations"
+
+[env.production.observability]
+enabled = true

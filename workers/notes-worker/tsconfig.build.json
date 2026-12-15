@@ -1,0 +1,14 @@
+// The emit contract: exactly what `pnpm run build` compiles. ./tsconfig.json adds the tests.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["@cloudflare/workers-types"],
+    "rootDir": "./src",
+    "outDir": "./dist",
+    // Inside `dist/`, which turbo caches: tsc's incremental state must be restored with the
+    // output it describes, or a cache hit leaves tsc believing a stale `dist` is current.
+    "tsBuildInfoFile": "./dist/.tsbuildinfo"
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "test"]
+}

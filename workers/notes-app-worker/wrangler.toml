@@ -1,0 +1,69 @@
+# The Notes SPA host; worker/index.ts says what it does.
+name = "notes-app"
+compatibility_date = "2026-06-01"
+main = "worker/index.ts"
+# Local only: wrangler inherits it, so each [env.*] below states its own.
+workers_dev = true
+
+[dev]
+port = 8811
+ip = "0.0.0.0"
+inspector_port = 9256
+
+[vars]
+WORKER_ID = "notes-app-worker"
+ENVIRONMENT = "local"
+
+[[services]]
+binding = "API_GATEWAY"
+service = "api-gateway-worker"
+
+[assets]
+binding = "ASSETS"
+directory = "./dist"
+
+[observability]
+enabled = true
+
+[env.production]
+name = "notes-app"
+# Matches whether the manifest apex is a workers.dev host (`check:product-wiring` C16).
+# `preview_urls` is a separate flag: inherited, it gives every deployed version a public
+# workers.dev origin outside the maintenance gate.
+workers_dev = true
+preview_urls = false
+
+[env.production.vars]
+WORKER_ID = "notes-app-worker"
+ENVIRONMENT = "production"
+
+[[env.production.services]]
+binding = "API_GATEWAY"
+service = "api-gateway-worker"
+
+[env.production.assets]
+binding = "ASSETS"
+directory = "./dist"
+
+[env.production.observability]
+enabled = true
+
+[env.staging]
+name = "notes-app-staging"
+workers_dev = true
+preview_urls = false
+
+[env.staging.vars]
+WORKER_ID = "notes-app-worker-staging"
+ENVIRONMENT = "staging"
+
+[[env.staging.services]]
+binding = "API_GATEWAY"
+service = "api-gateway-worker-staging"
+
+[env.staging.assets]
+binding = "ASSETS"
+directory = "./dist"
+
+[env.staging.observability]
+enabled = true

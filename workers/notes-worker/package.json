@@ -1,0 +1,30 @@
+{
+  "name": "notes-worker",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node ../../scripts/db/migrate-local.mjs --worker notes-worker && node ../../scripts/dev/dev-worker.mjs",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit --incremental false",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "db:migrate:local": "node ../../scripts/db/migrate-local.mjs --worker notes-worker"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.9.1",
+    "@workers/shared": "workspace:*",
+    "hono": "^4.13.13",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.4.8",
+    "@cloudflare/workers-types": "^5.20261019.1",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitest/coverage-istanbul": "^5.0.5",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "~5.0.5",
+    "wrangler": "^4.153.0"
+  }
+}

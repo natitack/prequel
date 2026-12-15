@@ -1,0 +1,29 @@
+// The lint and editor file set for this package: src, tests and config files.
+//
+// It is split from ./tsconfig.build.json because typescript-eslint's projectService and tsserver
+// resolve the nearest tsconfig.json, and keep walking upward when a file is not in its `include`.
+// Tests are not in the emit config, so without this file they would be checked against whatever
+// config an ancestor walk finds, silently. Widening the emit config instead would put `test/**`
+// under `rootDir` and emit `dist/test/**`. `typecheck` compiles this file, tests included, and
+// `noEmit` with its own tsBuildInfoFile keeps it from writing anything or sharing the build's
+// incremental cache.
+//
+// ESLint resolves through this file: the root eslint.config.js declares one shared
+// `projectService`, so a file missing from `include` is a hard parse error rather than a silent
+// downgrade. `pnpm run tsconfig:check` is the oracle. See docs/eslint-configuration.md.
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuildinfo/api-gateway-worker.lint.tsbuildinfo",
+    // `types` replaces rather than merges, so the build config's entry is restated. The addition
+    // is test-only: test files import 'cloudflare:test', which only @cloudflare/vitest-plugin
+    // declares, and no `src` file may reach a test-runner module.
+    //
+    // The `/types` subpath is required: the package root resolves to the pool's own API, which
+    // declares no `cloudflare:test`, so naming the bare package leaves every import at TS2307.
+    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"]
+  },
+  "include": ["src/**/*", "test/**/*", "*.config*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

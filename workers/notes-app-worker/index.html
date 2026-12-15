@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Notes</title>
+    <meta name="description" content="Notes." />
+    <!-- BEGIN generated app-icon tags — scripts/gen/gen-app-icons.mjs. Do not edit. -->
+
+    <!-- Browser chrome / iOS standalone status bar. EXACTLY ONE tag, and NO `media`
+         attribute: the UA uses the FIRST theme-color whose media matches, so a
+         light/dark pair would make every applyTheme() update silently dead for
+         dark-mode users AND follow the OS rather than the in-app mode setting.
+         This value is the light page ground, which is also what a JS-disabled
+         browser actually renders. theme-boot.js rewrites it before first paint and
+         applyTheme() keeps it in sync after — see
+         packages/react-ui/src/theme/theme-color.ts. -->
+    <meta name="theme-color" content="#ffffff" />
+
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Both capability metas: iOS reads only the apple- prefixed one, and Chrome
+         logs a deprecation warning unless the unprefixed one is present.
+         status-bar-style is `default`, NOT `black-translucent` — the latter puts
+         content under the clock, which needs `viewport-fit=cover` plus a top
+         env(safe-area-inset-top) that this app shell does not have. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Notes" />
+    <!-- END generated app-icon tags -->
+    <script src="/theme-boot.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Portal mount point for overlays (react-ui parity) -->
+    <div id="app-portal-root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

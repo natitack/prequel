@@ -1,0 +1,24 @@
+// The emit contract for this package: exactly the file set and options `pnpm run build`
+// compiles, and package.json points `build` at it explicitly. `typecheck` compiles
+// ./tsconfig.json, which extends this and adds the tests, and then this config too: the test
+// config's `types` reach Node's declarations, so alone it passes a `src` file this config cannot
+// compile. Changing anything here changes what ships. See ./tsconfig.json for why the two are
+// split.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "incremental": true,
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuildinfo/api-gateway-worker.tsbuildinfo",
+    "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "src/**/__tests__/**"]
+}

@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuildinfo/notes-app-worker.lint.tsbuildinfo",
+    // Reads @workers/client-config's JSDoc types (plain .js, imported by the
+    // vite and vitest configs). checkJs stays off, and src + worker hold no .js.
+    "allowJs": true
+  },
+  "include": [
+    "src",
+    "worker",
+    "test",
+    // The Playwright suite and its config are type-checked and type-aware linted.
+    "e2e",
+    "playwright.config.ts",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "vitest.config.react.ts"
+  ],
+  "exclude": ["e2e/.features-gen*"]
+}
