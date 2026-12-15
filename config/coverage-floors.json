@@ -1,0 +1,116 @@
+{
+  "$comment": [
+    "Every vitest config's coverage thresholds and the scope they are measured over, as `pnpm run coverage-floors:check` holds them. A floor that moves fails until its row moves with it. `scope` is a config's own coverage include/exclude, test.exclude and child-process settings; no `scope` means it takes them from a shared factory, which is protected instead."
+  ],
+  "floors": {
+    "lab/ui/vitest.config.ts": null,
+    "packages/client-runtime/vitest.config.ts": {
+      "statements": 85,
+      "branches": 80,
+      "functions": 85,
+      "lines": 85,
+      "scope": {
+        "include": ["'src/**/*.{ts", "tsx}'"],
+        "exclude": ["'**/*.test.{ts", "**/*.d.ts", "src/**/index.ts", "tsx}'"]
+      }
+    },
+    "packages/product-manifest/vitest.config.ts": {
+      "statements": 90,
+      "branches": 88,
+      "functions": 90,
+      "lines": 90,
+      "scope": {
+        "exclude": ["**/*.d.ts", "**/*.test.ts", "dist/**", "src/index.ts"],
+        "testExclude": ["**/dist/**", "**/node_modules/**"]
+      }
+    },
+    "packages/react-ui/vitest.config.ts": {
+      "statements": 88,
+      "branches": 82,
+      "functions": 92,
+      "lines": 89,
+      "scope": {
+        "include": ["'src/**/*.{ts", "tsx}'"],
+        "exclude": ["'**/*.test.{ts", "**/*.d.ts", "src/test-setup.ts", "tsx}'"]
+      }
+    },
+    "packages/shared/vitest.config.ts": {
+      "statements": 75,
+      "branches": 80,
+      "functions": 89,
+      "lines": 75,
+      "scope": {
+        "exclude": [
+          "**/*.d.ts",
+          "**/*.test.ts",
+          "dist/**",
+          "src/index.ts",
+          "src/types/**",
+          "src/utils/cache.ts",
+          "src/utils/test-helpers.ts"
+        ],
+        "testExclude": ["**/dist/**", "**/node_modules/**"]
+      }
+    },
+    "packages/spa-e2e/vitest.config.mjs": null,
+    "packages/spa-host/vitest.config.ts": {
+      "statements": 90,
+      "branches": 85,
+      "functions": 90,
+      "lines": 90,
+      "scope": {
+        "exclude": ["**/*.d.ts", "**/*.test.ts", "dist/**"],
+        "testExclude": ["**/dist/**", "**/node_modules/**"]
+      }
+    },
+    "packages/ui-inspector/vitest.config.ts": {
+      "statements": 90,
+      "branches": 80,
+      "functions": 90,
+      "lines": 90,
+      "scope": {
+        "include": ["src/**/*.ts"]
+      }
+    },
+    "scripts/vitest.config.mjs": {
+      "statements": 68,
+      "branches": 61,
+      "functions": 74,
+      "lines": 69,
+      "scope": {
+        "exclude": ["**/__tests__/**", "vitest-setup-git-env.mjs", "vitest.config.mjs"],
+        "testExclude": ["**/node_modules/**"],
+        "provider": "custom",
+        "customProviderModule": "./lib/vitest-child-coverage.mjs",
+        "autoAttachSubprocess": true
+      }
+    },
+    "workers/api-gateway-worker/vitest.config.ts": {
+      "statements": 86,
+      "branches": 81,
+      "functions": 89,
+      "lines": 86,
+      "scope": {
+        "include": ["src/**/*.ts"],
+        "exclude": ["**/*.d.ts", "**/*.test.ts"]
+      }
+    },
+    "workers/notes-app-worker/vitest.config.react.ts": {
+      "statements": 80,
+      "branches": 70,
+      "functions": 80,
+      "lines": 80
+    },
+    "workers/notes-app-worker/vitest.config.ts": null,
+    "workers/notes-worker/vitest.config.ts": {
+      "statements": 95,
+      "branches": 90,
+      "functions": 95,
+      "lines": 95,
+      "scope": {
+        "include": ["src/**/*.ts"],
+        "exclude": ["**/*.d.ts", "**/*.test.ts", "src/env.ts"]
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$comment": [
+    "Declared exceptions to the scripts/ layout, for check-scripts-layout.mjs. The family directories are not listed: the first table of scripts/README.md is the map. rootFiles: the only files allowed directly under scripts/. homes: each family prefix and its directory. strays: unprefixed files allowed in a home. unwiredOracles: oracles no gate runs, each with its reason."
+  ],
+  "rootFiles": {
+    "README.md": "The map: its first table is the list of family directories this oracle enforces.",
+    "package.json": "Makes scripts/ the @scripts/toolkit workspace, so its vitest suite proves a change here.",
+    "vitest.config.mjs": "The workspace suite's config; its include is what makes `__tests__/` load-bearing (L5).",
+    "vitest-setup-git-env.mjs": "The suite's setup file, deliberately outside every `__tests__/` so the include does not collect it."
+  },
+  "homes": {
+    "check-": "oracles",
+    "validate-": "oracles",
+    "gen-": "gen",
+    "backfill-": "db/backfill"
+  },
+  "strays": {},
+  "unwiredOracles": {}
+}

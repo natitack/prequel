@@ -1,0 +1,51 @@
+{
+  "workers/notes-app-worker/public/favicon.svg": {
+    "svgSha256": "2a0706e044103f5f0043463a9814052a5d1d8b77646d619189375e3ea5aa0d14",
+    "fileSha256": "2a0706e044103f5f0043463a9814052a5d1d8b77646d619189375e3ea5aa0d14",
+    "width": 32,
+    "height": 32,
+    "colorType": null
+  },
+  "workers/notes-app-worker/public/favicon.ico": {
+    "svgSha256": "2a0706e044103f5f0043463a9814052a5d1d8b77646d619189375e3ea5aa0d14",
+    "fileSha256": "fe7a12d83a628b0dcae968fcca42821483d055ccb2e3715fd75e1e3c669fd170",
+    "width": 32,
+    "height": 32,
+    "colorType": null
+  },
+  "workers/notes-app-worker/public/favicon-96.png": {
+    "svgSha256": "035038a2c7d0e24f71cefac576318987df3cd16782c09bfdb3d5a12360a1d146",
+    "fileSha256": "7dd2a507382e9450bf0e3f87fbc963da5a4e87f2ca8cceebf2c5b1232f46381c",
+    "width": 96,
+    "height": 96,
+    "colorType": 6
+  },
+  "workers/notes-app-worker/public/apple-touch-icon.png": {
+    "svgSha256": "2d3ee646f9d832f13b3bed65ab33cbd1aa2eb8e8fa54eb5688a9ab245a7a0d56",
+    "fileSha256": "2762754673631af5f38115afc402276242b9b3d2b2b92a63f679eadd481c0774",
+    "width": 180,
+    "height": 180,
+    "colorType": 2
+  },
+  "workers/notes-app-worker/public/icon-192.png": {
+    "svgSha256": "9a9c0cd8f844e8e658c7ed94a335515fcdb1cdcd33ecfb2c4c1022f4afaee11e",
+    "fileSha256": "c7a7c67b502b875cfa164454298a77d2121af7cd47590215aebb4f1fba300388",
+    "width": 192,
+    "height": 192,
+    "colorType": 6
+  },
+  "workers/notes-app-worker/public/icon-512.png": {
+    "svgSha256": "e5615ac9c0cb578f9ee635f7a2e45ff8de3fda319d3e770172489fe17157ce86",
+    "fileSha256": "d29e7c774d8086fef49836fe70207af6890b4e05db21cb875973d46b1c060427",
+    "width": 512,
+    "height": 512,
+    "colorType": 6
+  },
+  "workers/notes-app-worker/public/icon-maskable-512.png": {
+    "svgSha256": "bf301c9236a3c2d381453a258c86d4ae70528e891d9e039779eb76d7939bd661",
+    "fileSha256": "4ce8501f7a0fb1dc3995119517e437360956df7de32a8123384c77669d1c9846",
+    "width": 512,
+    "height": 512,
+    "colorType": 2
+  }
+}

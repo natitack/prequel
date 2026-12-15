@@ -1,0 +1,7 @@
+{
+  "$comment": [
+    "Ledger for scripts/oracles/check-tsconfig-claims.mjs: the only tracked .ts/.tsx files allowed to be claimed by no tsconfig.json.",
+    "Each entry is re-proved on every run: `glob` matches a tracked file, every match is still unclaimed, and `eslintIgnore` appears verbatim in an `ignores:` array of eslint.config.js. If a file is type-aware, widen its workspace's tsconfig `include` instead."
+  ],
+  "unclaimed": []
+}

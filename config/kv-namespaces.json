@@ -1,0 +1,23 @@
+{
+  "$schema-note": "Every KV namespace a worker binds, and what it holds. Bound by name alone: `wrangler deploy` provisions each namespace and binds it, so no id is committed anywhere. Env keys map to wrangler blocks: `local` = the top-level block (miniflare creates it by binding name), `staging` = [env.staging], `production` = [env.production]. Enforced by `pnpm run kv-namespaces:check`.",
+  "namespaces": [
+    {
+      "binding": "PREFERENCES_KV",
+      "concern": "User preferences (prefs:<userId>): durable per-user data.",
+      "boundBy": ["api-gateway-worker"],
+      "envs": ["local", "staging", "production"]
+    },
+    {
+      "binding": "CONTROL_KV",
+      "concern": "The operational control plane: maintenance kill-switches (maintenance:*) and feature-flag overrides (flag:*), written by `pnpm run maintenance`. Operator toggles only; user data is never here.",
+      "boundBy": ["api-gateway-worker"],
+      "envs": ["local", "staging", "production"]
+    },
+    {
+      "binding": "RATE_LIMIT_KV",
+      "concern": "Auth-endpoint rate-limit counters on a short window: derived and self-expiring.",
+      "boundBy": ["api-gateway-worker"],
+      "envs": ["local", "staging", "production"]
+    }
+  ]
+}

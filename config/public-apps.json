@@ -1,0 +1,13 @@
+[
+  {
+    "id": "notes",
+    "name": "Notes",
+    "worker": "notes-app-worker",
+    "urls": {
+      "production": "https://notes-app.your-subdomain.workers.dev",
+      "staging": "https://notes-app-staging.your-subdomain.workers.dev"
+    },
+    "healthPath": "/api/health?includeExternal=true",
+    "maintenanceKey": "maintenance:notes:enabled"
+  }
+]
