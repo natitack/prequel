@@ -66,14 +66,11 @@ build can add them. Paste these once per machine into Zed's settings (`zed: open
 }
 ```
 
-In a dev container project the agent runs inside the container, where the checkout, `pnpm` and the
-sign-ins are. `agent-acp.sh` takes the same [model route](devcontainer.md#model-routes) a terminal
-takes, the Cloudflare AI Gateway by default, before it starts the agent, so a thread needs no key
-and no `env` of its own. It starts the workspace's pinned Claude adapter
-(`@agentclientprotocol/claude-agent-acp`, kept current by Dependabot) or the image's OpenCode
-(`opencode acp`). With no route, `/login` in a Claude thread signs in instead, onto the `claude`
-volume. Zed's registry agents (`"claude-acp": { "type": "registry" }`) work too, but they are Zed's
-versions and take no route.
+The agent runs inside the container. `agent-acp.sh` applies a terminal's
+[model route](devcontainer.md#model-routes), the Cloudflare AI Gateway by default, so a thread needs
+no key or `env`, then starts the pinned Claude adapter (`@agentclientprotocol/claude-agent-acp`,
+kept current by Dependabot) or `opencode acp`. With no route, `/login` in a Claude thread signs in
+onto the `claude` volume. Zed's registry agents work too, but take no route.
 
 Zed's own agent reads one instructions file, the first it finds in a fixed order. Point it at
 [AGENTS.md](../AGENTS.md) at the start of a thread if it picked up another.
@@ -105,7 +102,6 @@ volumes stay, so no sign-in is lost.
 
 ## Troubleshooting
 
-- **The status file is missing.** The container predates `container-start.sh`; rebuild it.
 - **A terminal shows `pnpm: command not found` or no `node_modules`.** Provisioning is still running
   or failed: read `status` and `log` above.
 - **An agent thread cannot find `claude` or `opencode`.** Both are on the image's `PATH`

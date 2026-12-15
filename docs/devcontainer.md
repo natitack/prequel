@@ -2,7 +2,15 @@
 
 The container definition lives in [.devcontainer/](../.devcontainer/). Open the repository folder in
 **Zed** ([zed.md](./zed.md)) or in VS Code (**Dev Containers: Reopen in Container**). The container
-builds and provisions itself; what is left afterwards is three sign-ins.
+builds and provisions itself; what is left afterwards is two sign-ins.
+
+## On a Windows host
+
+Use Docker Desktop's WSL 2 backend and clone inside the distro (`~/src/prequel` in a WSL shell), not
+onto `C:`, where the bind mount crosses 9p: installs crawl and watchers poll. Zed opens WSL folders
+(**projects: open wsl**), but its docs do not say **Open in Container** works from one; VS Code's
+**WSL**, then **Reopen in Container**, does. A host key comes from the environment of the editor
+that creates the container.
 
 ## What it installs
 
@@ -130,8 +138,7 @@ Volumes take their names from the Compose project, `prequel`: rename `name:` in
 | 8976 | `wrangler login`'s OAuth callback                                  |
 
 VS Code also forwards any other port a process opens, silently. Zed forwards nothing else; reach
-other ports from a container shell. A host process already holding one of the three makes the
-container fail to start.
+other ports from a container shell.
 
 ## Rebuilding
 
@@ -145,15 +152,16 @@ docker compose -f .devcontainer/docker-compose.yml rm -sf dev
 ## Troubleshooting
 
 - **`wrangler login` never completes.** The callback did not reach the container. Use
-  `pnpm exec wrangler login --device`, which needs no callback. Or add `--browser=false` to the
-  login above, open the URL it prints in a host browser, and check from the host that `docker ps`
-  shows `127.0.0.1:8976->8976/tcp`.
+  `pnpm run cf:login -- --device`, which needs no callback, or check from the host that
+  `docker ps` shows `127.0.0.1:8976->8976/tcp`.
 - **Commands are missing or `node_modules` is empty.** Provisioning failed or is still running: read
   `~/.local/state/prequel/container/status` and `log`, then rerun `post-create.sh --force`.
 - **`claude` asks to set up again after a rebuild.** `CLAUDE_CONFIG_DIR` must be `/home/node/.claude`
   (`echo $CLAUDE_CONFIG_DIR`); the image sets it.
-- **The container will not start: port is already allocated.** Something on the host holds 1900,
-  5199 or 8976. Stop it, or change the host side of that mapping in `docker-compose.yml`.
+- **The container will not start: a port is allocated or not available.** Something on the host
+  holds 1900, 5199 or 8976, or Windows reserved it
+  (`netsh interface ipv4 show excludedportrange protocol=tcp`). Stop it, or change the host side of
+  that mapping in `docker-compose.yml`.
 - **`git` reports dubious ownership.** `post-create.sh` adds the checkout to `safe.directory`;
   `git config --global --add safe.directory "$PWD"` does it by hand.
 

@@ -93,8 +93,9 @@ function remedyFor(byte) {
   return `\\u${hex}`;
 }
 
-function git(args) {
-  return execFileSync('git', args, { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 })
+function git(args, stderr = 'inherit') {
+  const stdio = ['ignore', 'pipe', stderr];
+  return execFileSync('git', args, { cwd: ROOT, stdio, maxBuffer: 64 * 1024 * 1024 })
     .toString('utf8')
     .split('\0')
     .filter((f) => f !== '');
@@ -107,9 +108,10 @@ function trackedFiles() {
 /** The files this branch changed, for the local hook. */
 function changedFiles(base) {
   try {
-    return git(['diff', '--name-only', '--diff-filter=ACMR', '-z', `${base}...HEAD`]);
+    return git(['diff', '--name-only', '--diff-filter=ACMR', '-z', `${base}...HEAD`], 'ignore');
   } catch {
-    // Scan everything rather than nothing: a gate with nothing to scan silently passes.
+    // Scan everything rather than nothing: a gate with nothing to scan silently passes. A first
+    // push's base, the empty tree, has no history with HEAD and lands here too.
     return trackedFiles();
   }
 }
