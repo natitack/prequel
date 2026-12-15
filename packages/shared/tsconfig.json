@@ -1,0 +1,34 @@
+// The lint/editor file set for this package: src + tests + config files.
+//
+// tsconfig.json is what an ancestor walk finds for any file in this package.
+// typescript-eslint's projectService and tsserver both resolve the nearest
+// tsconfig.json, and if the file is not in that config's `include` they keep
+// walking upward. Widening the emit config to the tests instead would put
+// `test/**` under `rootDir`, emit `dist/test/**` and change the published shape
+// of the package, so the emit contract lives in ./tsconfig.build.json, which
+// `package.json` points `build` at; `typecheck` compiles this file, tests included.
+//
+// `noEmit` and a separate tsBuildInfoFile keep this config from writing anything
+// or fighting the build over one incremental cache.
+//
+// This is the only project config, and ESLint resolves through it: the root
+// eslint.config.js declares one shared `projectService`, which finds this file by
+// the same ancestor walk tsserver uses. A file missing from `include` below is a
+// hard parse error; `pnpm run tsconfig:check` is the oracle for that. See
+// docs/eslint-configuration.md.
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // test/** sits outside the build config's rootDir (./src); noEmit makes widening it safe.
+    // null, not ".": tsc resets it to this directory either way (`--showConfig` is identical), but
+    // knip reads null as "no rootDir" and maps dist/ back to src/. With "." it maps dist/index.js
+    // to ./index.*, which does not exist, so no import of @workers/shared reaches src (knip.jsonc).
+    "rootDir": null,
+    // vitest.config.ts sets `globals: true`, so tests may use vi/describe/expect bare.
+    "types": ["@cloudflare/workers-types", "vitest/globals"],
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuildinfo/shared.lint.tsbuildinfo"
+  },
+  "include": ["src/**/*", "test/**/*", "bench/**/*", "*.config*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

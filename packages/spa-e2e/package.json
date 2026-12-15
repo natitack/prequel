@@ -1,0 +1,20 @@
+{
+  "name": "@workers/spa-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared route-mocked Playwright screenshot + better-auth mock kit for the product SPAs.",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "dependencies": {
+    "@playwright/test": "^1.64.1",
+    "playwright-bdd": "^9.2.1"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "~5.0.5"
+  }
+}

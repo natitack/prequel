@@ -1,0 +1,18 @@
+{
+  "name": "@workers/client-config",
+  "version": "1.0.0",
+  "description": "Shared build config for frontend client workers \u2014 a Vite config factory that collapses the near-identical vite.config.ts across clients.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./vite": "./vite.js",
+    "./vitest": "./vitest.js"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.2",
+    "@workers/ui-inspector": "workspace:*",
+    "vite": "^8.3.4",
+    "vitest": "~5.0.5"
+  }
+}

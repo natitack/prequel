@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "incremental": true,
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuildinfo/client-runtime.tsbuildinfo"
+  },
+  // `include` IS the type-aware lint surface for this package, so a file that is
+  // type-aware-linted is also type-checked. Under typescript-eslint's
+  // `projectService` a file NOT in the nearest tsconfig's include does not
+  // error — the resolver walks up until something claims it — so a narrower
+  // include here would silently downgrade those files to the root config's
+  // types rather than failing. This package emits nothing (`noEmit` above, no
+  // `build` script), so widening needs no separate build config: the only file
+  // added is vitest.config.ts, which is now type-checked too.
+  "include": ["src", "test", "*.config*.ts"]
+}

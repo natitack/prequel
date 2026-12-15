@@ -1,0 +1,25 @@
+{
+  "name": "@workers/ui-inspector",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only element-to-source inspector: alt-click any element to copy its file:line for pasting to a coding agent.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitest/coverage-istanbul": "^5.0.5",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "^8.3.4",
+    "vitest": "~5.0.5"
+  },
+  "peerDependencies": {
+    "vite": "^8.3.4"
+  }
+}

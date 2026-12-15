@@ -1,0 +1,40 @@
+// The emit contract for this package: exactly the file set and options that
+// `pnpm run build` compiles (`tsc -p tsconfig.build.json`). `typecheck` compiles
+// ./tsconfig.json, which extends this and adds the tests; ./tsconfig.json says why
+// the two are separate. Changing anything here changes what ships.
+{
+  "compilerOptions": {
+    "target": "ES2021",
+    "module": "ESNext",
+    "lib": ["ES2021"],
+    "moduleResolution": "bundler",
+    "types": ["@cloudflare/workers-types"],
+    "resolveJsonModule": true,
+    "declaration": true,
+    "declarationMap": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "incremental": true,
+    // `tsBuildInfoFile` sits inside `dist/` because this config emits into
+    // `dist/**`, which is what `turbo run build` caches, so tsc's incremental state
+    // has to be in that same cached output. Outside it the two fall out of step:
+    // turbo restores an older `dist`, tsc reads a newer buildinfo, concludes
+    // everything is current and emits nothing, and turbo caches the stale `dist`
+    // under the correct input hash. `~/.turbo` is shared by every worktree, so that
+    // entry serves a wrong `dist` to every checkout on a cache hit, and `--force`
+    // does not fix it, because the no-op is tsc's rather than turbo's.
+    //
+    // `pnpm run tsconfig:check` enforces this. It is not a blanket rule: a config
+    // that emits nothing (this package's `tsconfig.json`, and the SPA workers'
+    // `noEmit` build configs) keeps its buildinfo out of `dist/`, because putting
+    // an uncached task's state inside a cached one is a missed type error rather
+    // than a missed rebuild.
+    "tsBuildInfoFile": "./dist/.tsbuildinfo"
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "src/**/__tests__/**", "src/**/*.test.ts", "src/testing.ts"]
+}

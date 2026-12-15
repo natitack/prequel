@@ -1,0 +1,11 @@
+/**
+ * Tailwind v4 source registration for @workers/client-runtime/auth-ui.
+ *
+ * Tailwind does not follow package symlinks, so a consumer app must scan this
+ * package's auth-ui source for the utility classes its components use. Import
+ * this once in the app's entry CSS, after the react-ui app.css:
+ *
+ *   @import '@workers/react-ui/styles/app.css';
+ *   @import '@workers/client-runtime/styles/auth-ui.css';
+ */
+@source "../auth-ui";

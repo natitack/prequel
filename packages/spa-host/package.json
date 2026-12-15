@@ -1,0 +1,42 @@
+{
+  "name": "@workers/spa-host",
+  "version": "1.0.0",
+  "description": "Reusable Cloudflare Worker SPA host: /api proxy to the gateway + SPA fallback, parameterized by header strategy, optional maintenance gate, and optional CORS.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput --watchFile dynamicPriorityPolling --watchDirectory dynamicPriorityPolling",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261019.1",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitest/coverage-v8": "^5.0.5",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "~5.0.5"
+  },
+  "dependencies": {
+    "@workers/shared": "workspace:*",
+    "hono": "^4.13.13"
+  },
+  "peerDependencies": {
+    "vitest": "~5.0.5"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
+  }
+}
