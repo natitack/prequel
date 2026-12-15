@@ -194,10 +194,15 @@ echo "🔍 Pre-push gate (budget ${GLOBAL_DEADLINE_S}s)"
 . scripts/lib/changed.sh
 
 if ! timeout 15 git fetch origin main --quiet 2>/dev/null; then
-  echo "   ⚠️  git fetch timed out — using cached origin/main (scoping may be wider)"
+  echo "   ⚠️  git fetch failed — using cached origin/main (scoping may be wider)"
 fi
 
 BASE=origin/main
+# A new repository's first push has no main to measure from: every file counts as changed.
+if ! git rev-parse --verify --quiet origin/main >/dev/null; then
+  BASE=4b825dc642cb6eb9a060e54bf8d69288fbee4904 # git's empty tree, scripts/lib/merge-base.mjs
+  echo "   origin has no main yet, so every file counts as changed"
+fi
 CHANGED_FILES=$(changed_files_vs "$BASE")
 CHANGED_TS=$(printf '%s\n' "$CHANGED_FILES" | changed_ts_files)
 # Must match the `format:check` globs in package.json, or this stage and CI disagree on "formatted".
@@ -283,7 +288,7 @@ run_stage migrations      60  fail   "$D_MIGRATIONS" -- bash scripts/oracles/val
 run_stage migration-indexes 20 fail  "$D_MIGRATIONS" -- node scripts/oracles/check-migration-indexes.mjs
 # The unconditional stages: a branch diff cannot see deletions, so these guards always run.
 run_stage docs            30  fail   1 -- node scripts/oracles/check-doc-rot.mjs
-run_stage doc-weight      30  defer  1 -- node scripts/oracles/check-doc-weight.mjs
+run_stage doc-weight      30  defer  1 -- node scripts/oracles/check-doc-weight.mjs --base "$BASE"
 run_stage comments        30  defer  1 -- node scripts/oracles/check-code-comments.mjs --changed "$BASE"
 run_stage tsconfig        30  fail   1 -- node scripts/oracles/check-tsconfig-claims.mjs
 run_stage hooks           30  fail   1 -- bash scripts/oracles/check-hook-resolution.sh

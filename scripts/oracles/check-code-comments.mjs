@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { codeSignature, isDirective, languageOf, readComments } from '../lib/comments.mjs';
+import { mergeBase as mergeBaseOf } from '../lib/merge-base.mjs';
 import { areaOf, workspaceRoots } from '../lib/workspace-roots.mjs';
 
 const LEDGER = 'config/doc-oracle.json';
@@ -267,16 +268,7 @@ export function defaultBase(env = process.env) {
   return env.GITHUB_BASE_REF ? `origin/${env.GITHUB_BASE_REF}` : 'origin/main';
 }
 
-function mergeBase(base) {
-  try {
-    return git(['merge-base', base, 'HEAD']).trim();
-  } catch {
-    throw new Error(
-      `no merge base between ${base} and HEAD, so the lines this branch adds cannot be found. ` +
-        `Fetch it (git fetch origin main), or name one with --base <ref>.`
-    );
-  }
-}
+const mergeBase = (base) => mergeBaseOf(git, base, 'the lines this branch adds cannot be found');
 
 /** Line numbers of each file's working-tree lines that are new since `base`'s merge base. */
 export function parseAddedLines(diff) {

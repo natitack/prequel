@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { areaOf, workspaceRoots } from '../lib/workspace-roots.mjs';
 import { excludedDocFilter } from '../lib/doc-exclusions.mjs';
+import { EMPTY_TREE, mergeBase } from '../lib/merge-base.mjs';
 
 const ALL_CHECKS = ['L1', 'L2', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10', 'L11'];
 
@@ -86,15 +87,7 @@ export function defaultBase(env = process.env) {
 
 /** Every markdown file's bytes at `base`'s merge base, which is what a change grew from. */
 function sizesAt(base) {
-  let mb;
-  try {
-    mb = git(['merge-base', base, 'HEAD']).trim();
-  } catch {
-    throw new Error(
-      `no merge base between ${base} and HEAD, so what this change grew cannot be measured. ` +
-        `Fetch it (git fetch origin main), or name one with --base <ref>.`
-    );
-  }
+  const mb = mergeBase(git, base, 'what this change grew cannot be measured');
   const out = new Map();
   for (const rec of git(['ls-tree', '-r', '-l', '-z', '--full-tree', mb]).split('\0')) {
     const m = rec.match(/^\d+ blob [0-9a-f]+ +(\d+)\t(.+\.md)$/s);
@@ -281,7 +274,10 @@ export function run(opts = {}) {
   const headroom = { ...DEFAULT_HEADROOM, ...weight.headroom };
   // What a change grew is measured from the merge base; `opts.baseSizes` is for tests.
   const needsBase = wanted('L1') || wanted('L7');
-  const baseSizes = opts.baseSizes ?? (needsBase ? sizesAt(opts.base ?? defaultBase()) : new Map());
+  // A first push grew nothing anyone reviewed, so it is held to the budgets alone.
+  const base = opts.base ?? defaultBase();
+  const baseSizes =
+    opts.baseSizes ?? (needsBase ? sizesAt(base === EMPTY_TREE ? 'HEAD' : base) : new Map());
   // A rule not in `armed` runs, and its findings are notices with no exit code.
   const armed = new Set(weight.armed ?? ALL_CHECKS);
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { EMPTY_TREE } from '../../lib/merge-base.mjs';
 import {
   CEILINGS,
   DEFAULT_HEADROOM,
@@ -555,5 +556,12 @@ describe('the walk against this repository', () => {
 
   it('runs one rule under --only', () => {
     expect(run({ only: 'L5' }).findings.every((f) => f.id === 'L5')).toBe(true);
+  });
+});
+
+describe('a first push', () => {
+  it('is held to the budgets alone: against the empty tree nothing reads as grown', () => {
+    const atHead = run({ ...AT_HEAD, only: 'L7' }).findings;
+    expect(run({ base: EMPTY_TREE, only: 'L7' }).findings).toEqual(atHead);
   });
 });

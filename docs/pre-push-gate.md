@@ -60,11 +60,11 @@ not on every local gate.
 
 ### Where changed-file detection lives
 
-Changed-file detection is [scripts/lib/changed.sh](../scripts/lib/changed.sh); the scoped lint
-wrapper is [lint-changed.sh](../scripts/dev/lint-changed.sh). Which directories are workspaces is
-answered in one place, [scripts/lib/workspace-roots.mjs](../scripts/lib/workspace-roots.mjs), which
-`worktree-init.sh`, `check-doc-rot.mjs` and `mcp-server.mjs` all read. It refuses rather than
-returning a short list, because a narrower answer drops workspaces from a gate silently. Do not add a
+[scripts/lib/changed.sh](../scripts/lib/changed.sh) diffs against `origin/main`, or on a first push
+git's empty tree, so every file counts. The scoped lint is
+[lint-changed.sh](../scripts/dev/lint-changed.sh). Which directories are workspaces is answered only
+by [scripts/lib/workspace-roots.mjs](../scripts/lib/workspace-roots.mjs), which refuses rather than
+return a short list, since a narrower answer silently drops workspaces from a gate. Do not add a
 second parser of `pnpm-workspace.yaml`.
 
 ### The pre-push phases
