@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Design Lab — @workers/react-ui</title>
+    <meta
+      name="description"
+      content="Every react-ui component and every drafted screen, live, against the real theme engine."
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Portal mount point for overlays. react-ui's lib/portal.ts looks for this
+         id, and the three SPA index.html files all declare it — without it,
+         Dialog/Menu/Popover/BottomSheet previews mount somewhere else and the
+         z-index layering the design language specifies is not what you see. -->
+    <div id="app-portal-root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

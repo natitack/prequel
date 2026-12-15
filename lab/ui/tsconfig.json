@@ -1,0 +1,48 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "incremental": true,
+    "types": ["vite/client"],
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuildinfo/lab-ui.tsbuildinfo"
+  },
+  // `previews` and `screens` are included ON PURPOSE, and this is the main thing
+  // the lab buys over the design-sync pipeline it replaces.
+  //
+  // Under design-sync these files lived in `.design-sync/`, which knip.jsonc and
+  // eslint.config.js both ignored and which no tsconfig claimed — so they were
+  // compiled only by the converter's own esbuild pass, which type-checks
+  // nothing. .design-sync/NOTES.md records the cost: fourteen usages of props
+  // that had been REMOVED from react-ui (`color="success"`, `variant="elevated"`)
+  // rendered as blank cells and were found only by a one-off manual `tsc`.
+  //
+  // Here they are ordinary source. A preview that names a prop react-ui no
+  // longer has fails `pnpm run typecheck`.
+  //
+  // `fixtures` is here for the same reason and one more: it is where a draft's
+  // data names the real API types, so it is where a shape drifting out from
+  // under a draft gets caught. Leaving it out would not fail
+  // `tsc --noEmit` — a screen imports it, so it compiles transitively — but
+  // `pnpm run tsconfig:check` fails on a tracked file no workspace config
+  // CLAIMS, because an unclaimed file falls through the ancestor walk to
+  // whatever config catches it next.
+  //
+  // `test` is included for the same `tsconfig:check` reason `fixtures` is: a
+  // tracked file no workspace config claims falls through the ancestor walk to
+  // whatever config catches it next. It also means the browser-free suite is
+  // type-checked against the same strict options the previews are, so a test
+  // naming a `PreviewMeta` field that no longer exists fails `typecheck`.
+  "include": ["src", "previews", "screens", "fixtures", "types", "test", "*.config.ts"]
+}

@@ -1,0 +1,33 @@
+/*
+ * The lab's stylesheet.
+ *
+ * Import order is the contract, and it is the same one every SPA's
+ * src/index.css uses:
+ *
+ *   1. tailwindcss              the engine, plus preflight
+ *   2. react-ui's app.css       pulls in tokens.css (the :root OKLCH fallbacks,
+ *                               the shadcn aliases, the design-language tokens
+ *                               and the @theme map) and carries the
+ *                               package-relative `@source '../'` that makes
+ *                               Tailwind scan react-ui's own components for the
+ *                               classes they use
+ *
+ * The lab needs one thing beyond that, and it is the whole reason this file is
+ * not a two-line copy of an app's: Tailwind v4 only compiles classes it can SEE.
+ * react-ui's `@source` covers react-ui, and Vite's default scan covers `src/`,
+ * but a utility used ONLY inside a preview or a drafted screen is in neither —
+ * it would silently render as nothing.
+ *
+ * This is not hypothetical. The design-sync pipeline this lab replaces hit
+ * exactly that, and its answer was a hand-maintained `@source inline(...)`
+ * safelist of "glue vocabulary" in .design-sync/tailwind/entry.css, which had to
+ * be extended by hand every time a preview reached for a class nobody had used
+ * before. Pointing `@source` at the real directories replaces that list with the
+ * files themselves, so it cannot fall behind.
+ */
+@import 'tailwindcss';
+@import '@workers/react-ui/styles/app.css';
+
+@source './';
+@source '../previews';
+@source '../screens';

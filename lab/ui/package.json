@@ -1,0 +1,39 @@
+{
+  "name": "@lab/ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The design lab: a local, hot-reloading surface for every @workers/react-ui component and for drafting new screens. Replaces the design-sync round trip.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "shots": "node shots.mjs",
+    "audit": "node audit.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@workers/react-ui": "workspace:*",
+    "lucide-react": "^1.59.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitejs/plugin-react": "^6.1.2",
+    "@workers/spa-e2e": "workspace:*",
+    "@workers/ui-inspector": "workspace:*",
+    "happy-dom": "^21.0.4",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "^8.3.4",
+    "vitest": "~5.0.5"
+  }
+}

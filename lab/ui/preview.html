@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Design Lab — bare stage</title>
+  </head>
+  <body>
+    <!-- The bare stage: ONE subject, no nav, no drawer, no padding of its own.
+         shots.mjs drives this entry, not index.html, so a screenshot frames the
+         component rather than the lab's chrome.
+
+         Everything it needs comes from the query string — see src/lab-url.ts:
+           ?c=Button&story=Variants&mode=dark&hue=140&radius=0.5&density=compact
+         which is what lets the screenshot runner be a plain list of URLs instead
+         of a driver that has to click things. -->
+    <div id="root"></div>
+    <div id="app-portal-root"></div>
+    <script type="module" src="/src/preview.tsx"></script>
+  </body>
+</html>
