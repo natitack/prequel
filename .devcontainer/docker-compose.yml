@@ -1,0 +1,49 @@
+# Compose, so the container's own command can provision it: Zed runs no lifecycle hooks.
+
+# Volumes and the container are named after the project: rename it in a fork.
+name: prequel
+
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    ports:
+      - '127.0.0.1:1900:1900' # the front door: http://<product>.localhost:1900
+      - '127.0.0.1:5199:5199' # the design lab
+      - '127.0.0.1:8976:8976' # wrangler login's OAuth callback
+
+    # A bare name leaves the variable unset when the host has none; an empty one reads as set.
+    environment:
+      - ANTHROPIC_API_KEY
+      - OPENROUTER_API_KEY
+
+    # No `entrypoint:`: the CLI's generated one runs the features' init.
+    command:
+      - bash
+      - -c
+      - bash /workspaces/prequel/.devcontainer/container-start.sh; exec sleep infinity
+
+    init: true
+
+    volumes:
+      - ../:/workspaces/prequel:cached
+      - cache:/home/node/.cache
+      - claude:/home/node/.claude
+      - gh:/home/node/.config/gh
+      - wrangler:/home/node/.config/.wrangler
+      - opencode-config:/home/node/.config/opencode
+      - opencode-data:/home/node/.local/share/opencode
+      - data:/home/node/.local/share/prequel
+      - history:/commandhistory
+
+volumes:
+  cache:
+  claude:
+  gh:
+  wrangler:
+  opencode-config:
+  opencode-data:
+  data:
+  history:

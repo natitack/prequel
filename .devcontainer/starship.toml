@@ -1,0 +1,23 @@
+format = """$directory$git_branch$git_status$nodejs$cmd_duration$line_break$character"""
+
+[directory]
+truncation_length = 3
+truncate_to_repo = true
+
+[git_branch]
+format = " [$branch]($style) "
+
+[git_status]
+format = '([$all_status$ahead_behind]($style) )'
+
+[nodejs]
+format = "[node $version](green) "
+detect_files = ["package.json"]
+
+[cmd_duration]
+min_time = 2_000
+format = "took [$duration](yellow) "
+
+[character]
+success_symbol = "[>](green)"
+error_symbol = "[>](red)"

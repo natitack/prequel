@@ -1,0 +1,108 @@
+{
+  "name": "prequel",
+
+  // Compose rather than a bare image: the container's own command (container-start.sh) runs the
+  // two lifecycle hooks, because Zed runs neither. Build, ports, volumes and the API-key
+  // passthrough all live in docker-compose.yml, which every editor reads the same way.
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "dev",
+  "workspaceFolder": "/workspaces/prequel",
+  "remoteUser": "node",
+
+  // The compose service's command is what provisions the container, so it must not be replaced.
+  "overrideCommand": false,
+
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+
+  "containerEnv": {
+    // Read by every non-interactive bash, which is how `pnpm run` scripts and an agent's shell tool
+    // get the same environment as a terminal.
+    "BASH_ENV": "${containerWorkspaceFolder}/.devcontainer/bash-env.sh",
+
+    // pnpm hardlinks only within one filesystem, so the checkout's store sits inside the checkout.
+    // A bind mount survives a rebuild, so the store does too. `npm_config_` is the older name.
+    "pnpm_config_store_dir": "${containerWorkspaceFolder}/.pnpm-store",
+    "npm_config_store_dir": "${containerWorkspaceFolder}/.pnpm-store",
+
+    "TURBO_TELEMETRY_DISABLED": "1",
+    "BAT_THEME": "ansi"
+  },
+
+  // Absolute paths: an editor may start a hook in another directory. Each hook waits for the run
+  // the container's command started, so `waitFor` still means "attach to a provisioned container".
+  "postCreateCommand": "bash /workspaces/prequel/.devcontainer/post-create.sh",
+  "postStartCommand": "bash /workspaces/prequel/.devcontainer/post-start.sh",
+  "waitFor": "postCreateCommand",
+
+  // No forwardPorts: docker-compose.yml publishes 1900, 5199 and 8976 on the host's loopback for
+  // every editor, and a forward here would be a second publish of the same port.
+  "portsAttributes": {
+    "1900": {
+      "label": "Front door (every product)",
+      "onAutoForward": "silent",
+      "protocol": "http"
+    },
+    "5199": { "label": "Design lab", "onAutoForward": "silent", "protocol": "http" },
+    "8976": { "label": "wrangler login callback", "onAutoForward": "silent" }
+  },
+  // VS Code still forwards anything else a process listens on, without a notification.
+  "otherPortsAttributes": { "onAutoForward": "silent" },
+
+  "customizations": {
+    // Zed reads only `extensions` here, each an id from its registry. Prettier, ESLint and
+    // Tailwind are built into Zed; .zed/settings.json carries the rest.
+    "zed": {
+      "extensions": ["sql", "dockerfile", "docker-compose"]
+    },
+    "vscode": {
+      // .vscode/extensions.json recommends the same set for a checkout outside the container.
+      "extensions": [
+        "anthropic.claude-code",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss",
+        "vitest.explorer",
+        "ms-playwright.playwright",
+        "cloudflare.cloudflare-workers-bindings-extension",
+        "usernamehw.errorlens",
+        "yoavbls.pretty-ts-errors"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.rulers": [100],
+        "editor.tabSize": 2,
+        "typescript.tsdk": "node_modules/typescript/lib",
+        "files.trimTrailingWhitespace": true,
+        "files.insertFinalNewline": true,
+
+        // The pnpm store is several GB inside the workspace; the editor neither searches nor
+        // watches it.
+        "search.exclude": {
+          "**/node_modules": true,
+          "**/dist": true,
+          "**/.wrangler": true,
+          "**/.pnpm-store": true,
+          "**/.turbo": true,
+          "**/coverage": true,
+          "pnpm-lock.yaml": true
+        },
+        "files.watcherExclude": {
+          "**/node_modules/**": true,
+          "**/dist/**": true,
+          "**/.wrangler/**": true,
+          "**/.pnpm-store/**": true,
+          "**/.turbo/**": true,
+          "**/coverage/**": true
+        },
+
+        "terminal.integrated.defaultProfile.linux": "bash",
+        // Worktrees live outside the workspace; this keeps an opened one from adding a provider.
+        "git.autoRepositoryDetection": "openEditors",
+        "eslint.useFlatConfig": true
+      }
+    }
+  }
+}
