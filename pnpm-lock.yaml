@@ -547,8 +547,8 @@ importers:
         specifier: ^19.0.0
         version: 19.0.0
       '@cucumber/gherkin':
-        specifier: ^39.1.0
-        version: 39.1.0
+        specifier: ^43.1.0
+        version: 43.1.0
       '@cucumber/messages':
         specifier: ^32.3.1
         version: 32.3.1
@@ -1174,6 +1174,9 @@ packages:
   '@cucumber/gherkin@39.1.0':
     resolution: {integrity: sha512-pqmSO2bUWxJm3TbNrKXlDaHjL6c77+ez9kWmfCd9oRPeTRPEVH3spZvpAqdXYWOZYSNYwWFCAAeZ4RGpkauNoQ==}
 
+  '@cucumber/gherkin@43.1.0':
+    resolution: {integrity: sha512-mBbVafYVhr9+i8SGQZ8J4gNPRIbhOZKA23OcADPWsRZZ97/pu8/uhzcgTiTIduU9iWksEm2ro/QXZ9TcNffGQg==}
+
   '@cucumber/html-formatter@23.1.0':
     resolution: {integrity: sha512-DcCSFoGs6jbwzXPgX1CwgJKEE+ZMcIEzq/0Memg0o24maNn9NJizBFHmoFWG4iv/OxHza+mvc+56cTHetfHndw==}
     peerDependencies:
@@ -1186,6 +1189,9 @@ packages:
 
   '@cucumber/messages@32.3.1':
     resolution: {integrity: sha512-yNQq1KoXRYaEKrWMFmpUQX7TdeQuU9jeGgJAZ3dArTsC/T4NpJ6DnqaJIIgwPnz/wtQIQTNX7/h0rOuF5xY4qQ==}
+
+  '@cucumber/messages@35.0.0':
+    resolution: {integrity: sha512-lubB5srgXxXwz9uVIJXdk4dm+CdKj7qfrGNHqFvlBtt4wrUb9413KBOJUpdUWTasJmQe9pYAa2rYNIl3yfW4Ag==}
 
   '@cucumber/query@15.0.1':
     resolution: {integrity: sha512-FMfT3orJblRsOxvU2doECBvQmauizYlj+5JsM8atAKKPbnQTj7v2/OrnuykvQpfZNBf19DYbRq1e832vllRP/g==}
@@ -5281,6 +5287,10 @@ snapshots:
     dependencies:
       '@cucumber/messages': 32.3.1
 
+  '@cucumber/gherkin@43.1.0':
+    dependencies:
+      '@cucumber/messages': 35.0.0
+
   '@cucumber/html-formatter@23.1.0(@cucumber/messages@32.3.1)':
     dependencies:
       '@cucumber/messages': 32.3.1
@@ -5297,6 +5307,8 @@ snapshots:
     dependencies:
       class-transformer: 0.5.1
       reflect-metadata: 0.2.2
+
+  '@cucumber/messages@35.0.0': {}
 
   '@cucumber/query@15.0.1(@cucumber/messages@32.3.1)':
     dependencies:
