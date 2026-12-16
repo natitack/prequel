@@ -206,14 +206,14 @@ meaningful: never add a slot dimension to the topology file.
 
 ### The front door
 
-`scripts/dev/front-door.mjs` puts one port, **1900**, in front of every slot and routes by `Host`,
+`scripts/dev/front-door.mjs` puts one port, **1910**, in front of every slot and routes by `Host`,
 WebSocket upgrades included:
 
 | Host                                   | Reaches                             |
 | -------------------------------------- | ----------------------------------- |
-| `<product>.localhost:1900`             | that product's SPA worker in slot 0 |
-| `<product>.s<n>.localhost:1900`        | the same worker in slot `n`         |
-| `<product>-vite[.s<n>].localhost:1900` | its Vite server, hot reload too     |
+| `<product>.localhost:1910`             | that product's SPA worker in slot 0 |
+| `<product>.s<n>.localhost:1910`        | the same worker in slot `n`         |
+| `<product>-vite[.s<n>].localhost:1910` | its Vite server, hot reload too     |
 
 An unknown host answers 404 listing the known ones; a target that is not listening answers 502. The
 door belongs to no stack: the first `pnpm run dev` starts it, later stacks reuse it, and it exits a
@@ -221,7 +221,7 @@ minute after the last stack stops.
 
 ### A product is its hostname
 
-**Open a product at `http://<product>.localhost:1900`, never at a worker's port.** The gateway
+**Open a product at `http://<product>.localhost:1910`, never at a worker's port.** The gateway
 resolves a product from the host its SPA worker forwards, so a call from `localhost:<port>` answers
 `421 unknown_product`, and auth rejects that origin. Passkeys use the full host as the rpID and
 cookies are host-only, so each slot signs in separately. Backend workers have no hostname:

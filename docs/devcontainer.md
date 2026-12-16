@@ -60,11 +60,10 @@ same list while anything is missing.
 
 1. **GitHub:** `gh auth login`. It prints a device code to enter in a host browser.
    `post-start.sh` then wires git to it (`gh auth setup-git`).
-2. **Cloudflare, and the agents' model:** `pnpm run cf:login`. It runs
-   `wrangler login --callback-host 0.0.0.0`: the browser on the host finishes at `localhost:8976`,
-   which the container publishes, and `--callback-host 0.0.0.0` makes wrangler listen where that
-   port reaches (`pnpm run cf:login -- --device` instead where it cannot). Then, unless a key
-   already gives the agents a model, it runs `pnpm run ai:gateway` ([Model routes](#model-routes)).
+2. **Cloudflare, and the agents' model:** `pnpm run cf:login`. Its `wrangler login` listens on
+   `0.0.0.0`, where the host browser's callback to the published port arrives (`-- --device` where
+   it cannot). Then, unless a key already gives the agents a model, it runs `pnpm run ai:gateway`
+   ([Model routes](#model-routes)).
 
 ### Model routes
 
@@ -133,12 +132,15 @@ Volumes take their names from the Compose project, `prequel`: rename `name:` in
 
 | Port | What                                                               |
 | ---- | ------------------------------------------------------------------ |
-| 1900 | The front door to the dev stack: `http://<product>.localhost:1900` |
-| 5199 | The design lab                                                     |
+| 1910 | The front door to the dev stack: `http://<product>.localhost:1910` |
+| 5198 | The design lab                                                     |
 | 8976 | `wrangler login`'s OAuth callback                                  |
 
 VS Code also forwards any other port a process opens, silently. Zed forwards nothing else; reach
 other ports from a container shell.
+
+**Containers side by side need their own ports**, equal on host and container since local origins
+carry them; `front-door.test.mjs` fails while any copy differs.
 
 ## Rebuilding
 
@@ -159,9 +161,9 @@ docker compose -f .devcontainer/docker-compose.yml rm -sf dev
 - **`claude` asks to set up again after a rebuild.** `CLAUDE_CONFIG_DIR` must be `/home/node/.claude`
   (`echo $CLAUDE_CONFIG_DIR`); the image sets it.
 - **The container will not start: a port is allocated or not available.** Something on the host
-  holds 1900, 5199 or 8976, or Windows reserved it
-  (`netsh interface ipv4 show excludedportrange protocol=tcp`). Stop it, or change the host side of
-  that mapping in `docker-compose.yml`.
+  holds 1910, 5198 or 8976, or Windows reserved it
+  (`netsh interface ipv4 show excludedportrange protocol=tcp`). Stop it, or move this checkout's
+  ports ([Ports](#ports)).
 - **`git` reports dubious ownership.** `post-create.sh` adds the checkout to `safe.directory`;
   `git config --global --add safe.directory "$PWD"` does it by hand.
 

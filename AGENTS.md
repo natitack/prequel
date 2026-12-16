@@ -121,12 +121,12 @@ pnpm run worktree:init           # Re-provision THIS worktree: deps, hooks, buil
 pnpm run main:sync               # Fast-forward the main checkout to origin/main (only way to move it)
 
 # Development
-pnpm run dev                # Every worker; front door at http://notes.localhost:1900
+pnpm run dev                # Every worker; front door at http://notes.localhost:1910
 pnpm run dev:clean          # Kill orphaned processes + start (use if ports in use)
 pnpm run dev:fresh          # Reset local env + start (clean slate)
 pnpm run stack:check        # Is the running stack working? (read-only; 0 when nothing is up)
 pnpm run reset:local        # Wipe local D1/KV, run migrations, seed
-pnpm --filter @lab/ui dev   # Design lab: every react-ui component live, http://localhost:5199
+pnpm --filter @lab/ui dev   # Design lab: every react-ui component live, http://localhost:5198
 pnpm run gen:product        # Scaffold the next product (docs/adding-a-product.md)
 pnpm run cf:login           # wrangler login, then the agents' model through Cloudflare AI Gateway
 pnpm run ai:gateway         # That model route alone; -- --remove undoes it

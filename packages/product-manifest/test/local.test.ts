@@ -20,8 +20,11 @@ import {
  */
 
 const LOCAL: DomainSet = {
-  apex: 'http://notes.localhost:1900',
-  extraTrustedOrigins: ['http://notes-vite.localhost:1900', 'http://127.0.0.1:5176'],
+  apex: `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+  extraTrustedOrigins: [
+    `http://notes-vite.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+    'http://127.0.0.1:5176',
+  ],
 };
 
 describe("a product's local domain set is derived from its id", () => {
@@ -48,7 +51,9 @@ describe('localHostname / localOrigin', () => {
     expect(localHostname('notes')).toBe('notes.localhost');
     expect(localHostname('notes', 0)).toBe('notes.localhost');
     expect(localHostname('notes', 2)).toBe('notes.s2.localhost');
-    expect(localOrigin(viteLabel('ledger'), 1)).toBe('http://ledger-vite.s1.localhost:1900');
+    expect(localOrigin(viteLabel('ledger'), 1)).toBe(
+      `http://ledger-vite.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`
+    );
   });
 
   it.each([-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY])('refuses slot %s', (slot) => {
@@ -58,13 +63,13 @@ describe('localHostname / localOrigin', () => {
 
 describe('parseLocalHost', () => {
   it('reads the slot and the slot-0 host, with or without a port', () => {
-    expect(parseLocalHost('notes.localhost:1900')).toEqual({
+    expect(parseLocalHost(`notes.localhost:${LOCAL_FRONT_DOOR_PORT}`)).toEqual({
       slot: 0,
-      slotZeroHost: 'notes.localhost:1900',
+      slotZeroHost: `notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
     });
-    expect(parseLocalHost(' Notes.S1.localhost:1900 ')).toEqual({
+    expect(parseLocalHost(` Notes.S1.localhost:${LOCAL_FRONT_DOOR_PORT} `)).toEqual({
       slot: 1,
-      slotZeroHost: 'notes.localhost:1900',
+      slotZeroHost: `notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
     });
     expect(parseLocalHost('ledger.s12.localhost')).toEqual({
       slot: 12,
@@ -74,12 +79,12 @@ describe('parseLocalHost', () => {
 
   it.each([
     'localhost:8807',
-    'notes.s0.localhost:1900',
-    'notes.s01.localhost:1900',
-    'notes.sx.localhost:1900',
-    'a.b.localhost:1900',
+    `notes.s0.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+    `notes.s01.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+    `notes.sx.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+    `a.b.localhost:${LOCAL_FRONT_DOOR_PORT}`,
     'notes.localhost.evil.com',
-    'notes.localhost:1900.evil.com',
+    `notes.localhost:${LOCAL_FRONT_DOOR_PORT}.evil.com`,
     '',
   ])('is null for %j', (host) => {
     expect(parseLocalHost(host)).toBeNull();
@@ -95,8 +100,11 @@ describe('withLocalSlot / localDomainSet', () => {
 
   it('moves the apex and every <label>.localhost trusted origin to the slot', () => {
     expect(localDomainSet(LOCAL, 1)).toEqual({
-      apex: 'http://notes.s1.localhost:1900',
-      extraTrustedOrigins: ['http://notes-vite.s1.localhost:1900', 'http://127.0.0.1:5176'],
+      apex: `http://notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+      extraTrustedOrigins: [
+        `http://notes-vite.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+        'http://127.0.0.1:5176',
+      ],
     });
   });
 
@@ -111,8 +119,8 @@ describe('withLocalSlot / localDomainSet', () => {
   it('keeps the rest of the URL verbatim', () => {
     // No `new URL(...).toString()` round trip: that appends a `/`, and an apex
     // ending in one makes `${apex}/api` a double slash.
-    expect(withLocalSlot('http://notes.localhost:1900/app?x=1', 2)).toBe(
-      'http://notes.s2.localhost:1900/app?x=1'
+    expect(withLocalSlot(`http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}/app?x=1`, 2)).toBe(
+      `http://notes.s2.localhost:${LOCAL_FRONT_DOOR_PORT}/app?x=1`
     );
     expect(withLocalSlot('http://notes.localhost', 2)).toBe('http://notes.s2.localhost');
   });
@@ -123,10 +131,10 @@ describe('withLocalSlot / localDomainSet', () => {
       expect(localDomainSet(product.domains.production, 1)).toEqual(product.domains.production);
     }
     for (const url of [
-      'http://localhost:1900/api/notes/oauth/callback',
+      `http://localhost:${LOCAL_FRONT_DOOR_PORT}/api/notes/oauth/callback`,
       'https://example.dev',
-      'http://notes.localhost.example.com:1900',
-      'http://notes.s1.localhost:1900',
+      `http://notes.localhost.example.com:${LOCAL_FRONT_DOOR_PORT}`,
+      `http://notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`,
       'http://127.0.0.1:8791',
     ]) {
       expect(withLocalSlot(url, 2)).toBe(url);

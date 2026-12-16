@@ -6,8 +6,18 @@ import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MAX_SLOTS, SLOT_STRIDE } from '../../lib/dev-ports.mjs';
-import { FRONT_DOOR_PORT, RESERVED_PORTS } from '../../lib/ports.mjs';
-import { LOCAL_DEV_SLOTS, PRODUCT_IDS } from '../../../packages/product-manifest/src/index.ts';
+import {
+  DESIGN_LAB_PORT,
+  FRONT_DOOR_PORT,
+  RESERVED_PORTS,
+  reservedPortNumbers,
+} from '../../lib/ports.mjs';
+import {
+  LOCAL_DEV_SLOTS,
+  LOCAL_FRONT_DOOR_PORT,
+  PRODUCT_IDS,
+} from '../../../packages/product-manifest/src/index.ts';
+import { RESERVED_PORTS as SCAFFOLD_RESERVED_PORTS } from '../../../packages/product-manifest/src/scaffold/index.ts';
 import {
   claimsPlainHttp,
   HEALTH_PATH,
@@ -111,6 +121,13 @@ describe('the reserved port', () => {
     expect(TOPOLOGY.ports.reserved.map((r) => r.port)).toContain(FRONT_DOOR_PORT);
   });
 
+  it('is the one number the manifest, the scaffold and the design lab use', () => {
+    expect(LOCAL_FRONT_DOOR_PORT).toBe(FRONT_DOOR_PORT);
+    expect([...SCAFFOLD_RESERVED_PORTS].sort()).toEqual(reservedPortNumbers().sort());
+    const labConfig = readFileSync(join(REPO, 'lab/ui/vite.config.ts'), 'utf8');
+    expect(labConfig).toMatch(new RegExp(`\\bport: ${DESIGN_LAB_PORT},`));
+  });
+
   it('sits below every slot-shifted port, so no slot can collide with it', () => {
     const lowest = Math.min(...TOPOLOGY.ports.workers, ...TOPOLOGY.ports.vite);
     expect(FRONT_DOOR_PORT).toBeLessThan(lowest);
@@ -161,7 +178,6 @@ describe('deriveRoutes', () => {
     for (const spa of TOPOLOGY.spaWorkers) {
       expect(routes.has(`${spa.productId}.localhost`)).toBe(true);
     }
-    expect(FRONT_DOOR_PORT).toBe(1900);
   });
 
   it('refuses two targets that would share a hostname', () => {
@@ -354,7 +370,7 @@ describe('a public host is https, on both sides of the door', () => {
 
 describe('hostOf', () => {
   it.each([
-    ['notes.localhost:1900', 'notes.localhost'],
+    [`notes.localhost:${FRONT_DOOR_PORT}`, 'notes.localhost'],
     ['Notes.S1.localhost', 'notes.s1.localhost'],
     ['notes.localhost.', 'notes.localhost'],
     [undefined, ''],
@@ -731,14 +747,18 @@ describe('the devcontainer', () => {
   const read = (file) => readFileSync(join(REPO, '.devcontainer', file), 'utf8');
 
   // An editor's devcontainer forward binds every interface; a compose `ports:` entry does not.
-  it('publishes the front door and the design lab on the host loopback, from compose alone', () => {
+  it('publishes the front door, the design lab and the login callback on the host loopback, from compose alone', () => {
     const published = [...read('docker-compose.yml').matchAll(/^\s+- '([\d.]+:\d+:\d+)'/gm)];
     expect(published.map((m) => m[1])).toEqual(
       expect.arrayContaining([
         `127.0.0.1:${FRONT_DOOR_PORT}:${FRONT_DOOR_PORT}`,
-        '127.0.0.1:5199:5199',
+        `127.0.0.1:${DESIGN_LAB_PORT}:${DESIGN_LAB_PORT}`,
       ])
     );
+    const callback = /^CALLBACK_PORT=(\d+)$/m.exec(
+      readFileSync(join(REPO, 'scripts/dev/cf-login.sh'), 'utf8')
+    )?.[1];
+    expect(published.map((m) => m[1])).toContain(`127.0.0.1:${callback}:${callback}`);
     // An editor key beside it is a second publish, in a form an editor rewrites.
     expect(read('devcontainer.json')).not.toMatch(/^\s*"(forwardPorts|appPort)":/m);
   });

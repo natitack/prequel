@@ -4,7 +4,7 @@
  */
 
 /** The front door's port; `gen:topology` refuses to run when it differs from `ports.mjs`. */
-export const LOCAL_FRONT_DOOR_PORT = 1900;
+export const LOCAL_FRONT_DOOR_PORT = 1910;
 
 /** Dev slots a machine runs at once; `MAX_SLOTS` in `dev-ports.mjs` must equal it. */
 export const LOCAL_DEV_SLOTS = 3;

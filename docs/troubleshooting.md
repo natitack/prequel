@@ -9,7 +9,7 @@ problems are in [devcontainer.md](./devcontainer.md#troubleshooting).
 ## Find the worker behind a 5xx
 
 1. **Run a deep health check** through the product's origin:
-   `curl 'http://notes.localhost:1900/api/health?depth=deep'` locally, or the deployed apex from
+   `curl 'http://notes.localhost:1910/api/health?depth=deep'` locally, or the deployed apex from
    `config/public-apps.json`. A service with `status: "unhealthy"` and its `error` name the failing
    worker ([Health checks](#health-checks)).
 2. **Take the `X-Trace-Id`** from the response headers or the error body.
@@ -27,13 +27,13 @@ problems are in [devcontainer.md](./devcontainer.md#troubleshooting).
 | 401 "invalid gateway token"       | `GATEWAY_SECRET` differs between workers. Locally, a worker started some way other than `pnpm run dev`, which writes one value into every `.dev.vars`; restart the stack            |
 | 401 deployed                      | A secret missing or different on a worker: run `pnpm run deploy` again, which sets them. `pnpm exec wrangler secret list --env production -c workers/<w>/wrangler.toml` lists names |
 | 401 on a protected route          | No or expired session cookie for that product's realm: sign in on the product's own origin                                                                                          |
-| 421 `{"error":"unknown_product"}` | The request reached the gateway with no `X-Forwarded-Host` naming a product. Go through the product's host (`notes.localhost:1900`), not a worker's own port                        |
+| 421 `{"error":"unknown_product"}` | The request reached the gateway with no `X-Forwarded-Host` naming a product. Go through the product's host (`notes.localhost:1910`), not a worker's own port                        |
 | 404 on a subtree that exists      | The forwarded host names a product that does not declare that route group (`requireRouteGroup()`); the 404 is deliberate                                                            |
 | 404 from every origin on a route  | Its first path segment is unclassified: add it to `PATH_SEGMENT_GROUP` or `UNGATED_SEGMENTS` in `workers/api-gateway-worker/src/middleware/route-group.ts`                          |
 | Sign-in says nothing was sent     | The address is not in the product's owner variable and has no invitation. Invite-only answers every other address identically, by design                                            |
 
 The forwarded host must include the port, since the gateway matches the full host, and on a dev
-slot above 0 it carries the slot's label (`notes.s1.localhost:1900`); a gateway refuses a host on
+slot above 0 it carries the slot's label (`notes.s1.localhost:1910`); a gateway refuses a host on
 any slot but its own. The gateway's rules are in its [README](../workers/api-gateway-worker/README.md).
 
 ## Service bindings and KV
@@ -79,7 +79,7 @@ The deploy itself is [deployment-guide.md](./deployment-guide.md).
   rather than seizing a port.
 - **No free dev slot**: `pnpm run dev:slots` lists the leases. A lease whose process or worktree is
   gone is reclaimed on the next start; `DEV_SLOT=<n>` picks one.
-- **Every product's `/api` answers 421**: the front door on port 1900 is not running. `pnpm run dev`
+- **Every product's `/api` answers 421**: the front door on port 1910 is not running. `pnpm run dev`
   starts it; `node scripts/dev/front-door.mjs ensure` starts it alone.
 - **`c.env` values undefined**: the name is not under the worker's `[secrets] required` (wrangler
   binds no other), or the worker was started by hand. `pnpm run dev` generates each worker's

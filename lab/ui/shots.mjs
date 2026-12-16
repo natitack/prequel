@@ -21,7 +21,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MODES = ['light', 'dark'];
 
 const { base, out, only } = parseScreenshotArgs(process.argv.slice(2), {
-  base: 'http://localhost:5199',
+  base: 'http://localhost:5198',
   out: defaultOut(import.meta.url),
   only: '',
 });

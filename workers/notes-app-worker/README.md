@@ -8,7 +8,7 @@ no access.
 ## Quick reference
 
 - **Worker**: `notes-app` (staging: `notes-app-staging`)
-- **Local**: <http://notes.localhost:1900> through the front door; worker 8811 · inspector 9256 ·
+- **Local**: <http://notes.localhost:1910> through the front door; worker 8811 · inspector 9256 ·
   Vite 5179 (slot 0)
 - **Deployed**: `https://notes-app.<subdomain>.workers.dev`
   ([deployment-guide.md](../../docs/deployment-guide.md))

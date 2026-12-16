@@ -134,12 +134,12 @@ groups or maintenance key. Two consequences:
   `fetchAs(productId)` and `productFetch`.
 
 In `local`, `DEV_SLOT` (passed by `scripts/dev/dev-worker.mjs`) moves every product's local apex and
-trusted origins to that slot's hosts (`<id>.s<n>.localhost:1900`), and a host on any other slot is
+trusted origins to that slot's hosts (`<id>.s<n>.localhost:1910`), and a host on any other slot is
 refused with 421. It is read with `parseDevSlot`, so a value that is not a number is a 500, not a
 silent 0; staging and production never read it.
 
 In `local`, `STACK_PUBLIC_BASE` (`--<stack>.<zone>`, a preview stack's public base) makes
-`<id><base>` name a product beside `<id>.localhost:1900`, and binds that product's auth to
+`<id><base>` name a product beside `<id>.localhost:1910`, and binds that product's auth to
 `https://<id><base>`: the only trusted origin, the rpID (the full host) and `__Host-` prefixed
 `Secure` cookies (`localBaseOf`, `cookieNaming`). Every other public host is refused with 421. A
 value that is not a base, or a base with `DEV_SLOT` above 0, is a 500; staging and production never

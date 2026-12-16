@@ -10,7 +10,7 @@ import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
 import { Hono } from 'hono';
 import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
-import { ENV_NAMES, PRODUCTS, getProduct } from '@workers/product-manifest';
+import { LOCAL_FRONT_DOOR_PORT, ENV_NAMES, PRODUCTS, getProduct } from '@workers/product-manifest';
 import { warmUpBudget } from '../../src/test-helpers/fs-scaled-budget';
 import worker from '../../src/index.js';
 import { createAuthRoutes } from '../../src/routes/auth.js';
@@ -83,7 +83,9 @@ describe('productContext — which product a request belongs to', () => {
   it('resolves an ENVIRONMENT that names no manifest environment as production', async () => {
     const weird = { ENVIRONMENT: 'weird' };
     expect((await productFor(NOTES_PROD_HOST, weird)).body).toEqual({ product: 'notes' });
-    expect(await productFor('notes.localhost:1900', weird)).toEqual(UNKNOWN_PRODUCT);
+    expect(await productFor(`notes.localhost:${LOCAL_FRONT_DOOR_PORT}`, weird)).toEqual(
+      UNKNOWN_PRODUCT
+    );
   });
 
   it('lets /health through with no product rather than refusing it', async () => {
@@ -91,7 +93,13 @@ describe('productContext — which product a request belongs to', () => {
       status: 200,
       body: {},
     });
-    expect(await productFor('notes.localhost:1900', { ENVIRONMENT: 'local' }, '/health')).toEqual({
+    expect(
+      await productFor(
+        `notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+        { ENVIRONMENT: 'local' },
+        '/health'
+      )
+    ).toEqual({
       status: 200,
       body: { product: 'notes' },
     });
@@ -116,20 +124,24 @@ describe('productContext — a dev slot resolves through DEV_SLOT', () => {
   const SLOT_1 = { ENVIRONMENT: 'local', DEV_SLOT: '1' };
 
   it("matches slot 1's hosts, and not slot 0's", async () => {
-    expect((await productFor('notes.s1.localhost:1900', SLOT_1)).body).toEqual({
+    expect((await productFor(`notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`, SLOT_1)).body).toEqual({
       product: 'notes',
     });
-    expect(await productFor('notes.localhost:1900', SLOT_1)).toEqual(UNKNOWN_PRODUCT);
+    expect(await productFor(`notes.localhost:${LOCAL_FRONT_DOOR_PORT}`, SLOT_1)).toEqual(
+      UNKNOWN_PRODUCT
+    );
   });
 
   it('reads no slot outside local', async () => {
     const staging = { ENVIRONMENT: 'staging', DEV_SLOT: '1' };
     expect((await productFor(NOTES_STAGING_HOST, staging)).body).toEqual({ product: 'notes' });
-    expect(await productFor('notes.s1.localhost:1900', staging)).toEqual(UNKNOWN_PRODUCT);
+    expect(await productFor(`notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`, staging)).toEqual(
+      UNKNOWN_PRODUCT
+    );
   });
 
   it('fails loudly on a slot that is not a number, rather than reading it as 0', async () => {
-    const res = await productFor('notes.localhost:1900', {
+    const res = await productFor(`notes.localhost:${LOCAL_FRONT_DOOR_PORT}`, {
       ENVIRONMENT: 'local',
       DEV_SLOT: '1k',
     });
@@ -156,7 +168,7 @@ describe('productContext — mounted on the whole gateway', () => {
 
   beforeAll(async () => {
     // The first fetch pays the worker's module-graph import.
-    await gatewayFetch('/health', 'notes.localhost:1900');
+    await gatewayFetch('/health', `notes.localhost:${LOCAL_FRONT_DOOR_PORT}`);
   }, warmUpBudget(env));
 
   it('refuses an unknown or absent host on /auth/*, /preferences and /notes', async () => {

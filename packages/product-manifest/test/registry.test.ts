@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  LOCAL_FRONT_DOOR_PORT,
   PRODUCTS,
   PRODUCT_IDS,
   getProduct,
@@ -159,8 +160,8 @@ describe('matchProduct — no host, no product', () => {
   it('names the product by its apex host per environment', () => {
     expect(matchProduct(NOTES_PRODUCTION_HOST, 'production')?.id).toBe('notes');
     expect(matchProduct(NOTES_STAGING_HOST, 'staging')?.id).toBe('notes');
-    expect(matchProduct('notes.localhost:1900', 'local')?.id).toBe('notes');
-    expect(matchProduct('notes.s2.localhost:1900', 'local')?.id).toBe('notes');
+    expect(matchProduct(`notes.localhost:${LOCAL_FRONT_DOOR_PORT}`, 'local')?.id).toBe('notes');
+    expect(matchProduct(`notes.s2.localhost:${LOCAL_FRONT_DOOR_PORT}`, 'local')?.id).toBe('notes');
   });
 
   it('returns null, never a fallback, for an absent, unlisted or wrong-environment host', () => {
@@ -211,14 +212,14 @@ describe('deriveAuthConfig — a custom-domain product (shared-domain realm)', (
 
   it('local uses host-only cookies, a <id>.localhost rpID, and no wildcard', () => {
     const cfg = deriveAuthConfig(atlas(), 'local');
-    expect(cfg.baseURL).toBe('http://atlas.localhost:1900');
+    expect(cfg.baseURL).toBe(`http://atlas.localhost:${LOCAL_FRONT_DOOR_PORT}`);
     // base-domain rpID: `localhost` is a public suffix, so the registrable
     // domain of `atlas.localhost` is the host itself.
     expect(cfg.rpID).toBe('atlas.localhost');
     expect(cfg.cookieDomain).toBeNull();
     expect(cfg.trustedOrigins).toEqual([
-      'http://atlas.localhost:1900',
-      'http://atlas-vite.localhost:1900',
+      `http://atlas.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+      `http://atlas-vite.localhost:${LOCAL_FRONT_DOOR_PORT}`,
     ]);
   });
 });
@@ -247,15 +248,15 @@ describe('deriveAuthConfig — a dev slot moves the local origins, and only thos
 
   it("gives slot 1's notes its own apex, rpID and Vite origin", () => {
     const cfg = deriveAuthConfig(getProduct('notes'), 'local', {}, SLOT_1);
-    expect(cfg.baseURL).toBe('http://notes.s1.localhost:1900');
-    expect(cfg.authOrigin).toBe('http://notes.s1.localhost:1900');
-    expect(cfg.origin).toBe('http://notes.s1.localhost:1900');
+    expect(cfg.baseURL).toBe(`http://notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`);
+    expect(cfg.authOrigin).toBe(`http://notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`);
+    expect(cfg.origin).toBe(`http://notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`);
     // full-host rpID: a passkey registered on one slot is not offered on another.
     expect(cfg.rpID).toBe('notes.s1.localhost');
     expect(cfg.cookieDomain).toBeNull();
     expect(cfg.trustedOrigins).toEqual([
-      'http://notes.s1.localhost:1900',
-      'http://notes-vite.s1.localhost:1900',
+      `http://notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+      `http://notes-vite.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`,
     ]);
   });
 

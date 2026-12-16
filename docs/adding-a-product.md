@@ -37,7 +37,7 @@ is missing or has drifted.
 **Ports are allocated, not chosen.** The scaffolder reads every `wrangler.toml` and
 `vite.config.ts` and strides past the highest port of each kind, then threads the three it picks
 into `wrangler.toml`, the manifest's `domains.local` and `vite.config.ts`. The product opens at
-`http://<id>.localhost:1900` through the dev front door.
+`http://<id>.localhost:1910` through the dev front door.
 
 `gen:product --check` is not a gate: `App.tsx` grows a real UI and `package.json` grows
 dependencies, so a byte comparison would go red the day after every scaffold. The durable

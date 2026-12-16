@@ -36,15 +36,15 @@
   "postStartCommand": "bash /workspaces/prequel/.devcontainer/post-start.sh",
   "waitFor": "postCreateCommand",
 
-  // No forwardPorts: docker-compose.yml publishes 1900, 5199 and 8976 on the host's loopback for
+  // No forwardPorts: docker-compose.yml publishes 1910, 5198 and 8976 on the host's loopback for
   // every editor, and a forward here would be a second publish of the same port.
   "portsAttributes": {
-    "1900": {
+    "1910": {
       "label": "Front door (every product)",
       "onAutoForward": "silent",
       "protocol": "http"
     },
-    "5199": { "label": "Design lab", "onAutoForward": "silent", "protocol": "http" },
+    "5198": { "label": "Design lab", "onAutoForward": "silent", "protocol": "http" },
     "8976": { "label": "wrangler login callback", "onAutoForward": "silent" }
   },
   // VS Code still forwards anything else a process listens on, without a notification.

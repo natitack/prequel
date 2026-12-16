@@ -12,7 +12,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
-import { PRODUCTS, getProduct } from '@workers/product-manifest';
+import { LOCAL_FRONT_DOOR_PORT, PRODUCTS, getProduct } from '@workers/product-manifest';
 import { warmUpBudget } from '../src/test-helpers/fs-scaled-budget';
 import worker from '../src/index.js';
 import {
@@ -130,11 +130,11 @@ describe('the auth instance of a stack with a public base', () => {
 
   it('is the plain local instance with no base', () => {
     const instance = resolveInstanceForProduct(envWith({ ENVIRONMENT: 'local' }), 'notes');
-    expect(instance.baseURL).toBe('http://notes.localhost:1900');
+    expect(instance.baseURL).toBe(`http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`);
     expect(instance.passkeyRpID).toBe('notes.localhost');
     expect(instance.trustedOrigins).toEqual([
-      'http://notes.localhost:1900',
-      'http://notes-vite.localhost:1900',
+      `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+      `http://notes-vite.localhost:${LOCAL_FRONT_DOOR_PORT}`,
     ]);
     expect(instance.cookiePrefix).toBe('notes');
     expect(instance.cookieSecure).toBe(false);
@@ -167,8 +167,10 @@ describe('a preview request, through the whole gateway', () => {
     }
   });
 
-  it('still resolves <id>.localhost:1900, which the stack checks itself by', async () => {
-    expect((await authConfig('notes.localhost:1900', PREVIEW)).status).toBe(200);
+  it(`still resolves <id>.localhost:${LOCAL_FRONT_DOOR_PORT}, which the stack checks itself by`, async () => {
+    expect((await authConfig(`notes.localhost:${LOCAL_FRONT_DOOR_PORT}`, PREVIEW)).status).toBe(
+      200
+    );
   });
 
   it.each(OTHER_PUBLIC_HOSTS)('refuses the public host %s', async (host) => {
@@ -210,8 +212,8 @@ describe('Better Auth on a preview origin', () => {
     ...OTHER_PUBLIC_HOSTS.map((host) => `https://${host}`),
     `http://${NOTES_HOST}`,
     `https://other${BASE}`,
-    'http://notes.localhost:1900',
-    'http://notes-vite.localhost:1900',
+    `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+    `http://notes-vite.localhost:${LOCAL_FRONT_DOOR_PORT}`,
   ])('rejects the origin %s', async (origin) => {
     const res = await magicLinkSend(origin);
     expect(res.status).toBe(403);

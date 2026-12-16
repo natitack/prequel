@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  LOCAL_FRONT_DOOR_PORT,
   PRODUCTS,
   ENV_NAMES,
   localOrigin,
@@ -38,7 +39,7 @@ describe('matchProduct — the forwarded host names exactly one product, or none
     expect(matchProduct(NOTES_PRODUCTION_HOST, 'staging')).toBeNull();
     expect(matchProduct('localhost:8807', 'local')).toBeNull();
     expect(matchProduct('notes.localhost:8807', 'local')).toBeNull();
-    expect(matchProduct('notes-vite.localhost:1900', 'local')).toBeNull();
+    expect(matchProduct(`notes-vite.localhost:${LOCAL_FRONT_DOOR_PORT}`, 'local')).toBeNull();
   });
 
   it('matches no product that is not registered', () => {
@@ -63,9 +64,15 @@ describe('matchProduct — the dev slot is a label in the local hostname', () =>
   });
 
   it("resolves slot 1's notes host, and leaves slot 0's to its own stack", () => {
-    expect(matchProduct('notes.s1.localhost:1900', 'local', { localSlot: 1 })?.id).toBe('notes');
-    expect(matchProduct('notes.localhost:1900', 'local', { localSlot: 1 })).toBeNull();
-    expect(matchProduct('notes.s1.localhost:1900', 'local', { localSlot: 0 })).toBeNull();
+    expect(
+      matchProduct(`notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`, 'local', { localSlot: 1 })?.id
+    ).toBe('notes');
+    expect(
+      matchProduct(`notes.localhost:${LOCAL_FRONT_DOOR_PORT}`, 'local', { localSlot: 1 })
+    ).toBeNull();
+    expect(
+      matchProduct(`notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`, 'local', { localSlot: 0 })
+    ).toBeNull();
   });
 
   it('does not read a slot label outside local', () => {
@@ -74,7 +81,7 @@ describe('matchProduct — the dev slot is a label in the local hostname', () =>
         const host = new URL(product.domains[environment].apex).host;
         expect(matchProduct(host, environment, { localSlot: 1 })?.id).toBe(product.id);
       }
-      expect(matchProduct('notes.s1.localhost:1900', environment)).toBeNull();
+      expect(matchProduct(`notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`, environment)).toBeNull();
     }
   });
 });

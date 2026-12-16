@@ -20,7 +20,7 @@ fixes without waiting for feedback.
 **A component, or a screen still being drafted: use the design lab.**
 
 ```bash
-pnpm --filter @lab/ui dev      # http://localhost:5199
+pnpm --filter @lab/ui dev      # http://localhost:5198
 ```
 
 `lab/ui` renders every `@workers/react-ui` component and every drafted screen live, with HMR, against

@@ -19,8 +19,8 @@ export default defineConfig({
     host: '0.0.0.0',
     // Polls: inotify never fires on this 9p mount, so Vite's watcher would miss every edit.
     watch: { usePolling: true, interval: 300 },
-    // 5199 is the top of the lab's band, so no scaffolded product can claim it.
-    port: 5199,
+    // DESIGN_LAB_PORT in scripts/lib/ports.mjs, which reserves it from every scaffolded product.
+    port: 5198,
     strictPort: true,
   },
   build: {

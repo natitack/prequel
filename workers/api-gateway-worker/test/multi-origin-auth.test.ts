@@ -6,7 +6,12 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { Hono } from 'hono';
 import { env, exports } from 'cloudflare:workers';
-import { getProduct, PRODUCTS, ProductManifestSchema } from '@workers/product-manifest';
+import {
+  LOCAL_FRONT_DOOR_PORT,
+  getProduct,
+  PRODUCTS,
+  ProductManifestSchema,
+} from '@workers/product-manifest';
 import { createAuth, buildAuthOptions, cookieNaming, resolveAuthInstance } from '../src/auth.js';
 import { productContext } from '../src/middleware/product.js';
 import { resetSignInVerdictCache } from '../src/invitations/policy.js';
@@ -17,8 +22,8 @@ import { productFixture } from './fixtures.js';
 const NOTES = getProduct('notes');
 const NOTES_PROD_ORIGIN = new URL(NOTES.domains.production.apex).origin;
 const NOTES_PROD_HOST = new URL(NOTES.domains.production.apex).host;
-const NOTES_LOCAL_ORIGIN = 'http://notes.localhost:1900';
-const NOTES_LOCAL_HOST = 'notes.localhost:1900';
+const NOTES_LOCAL_ORIGIN = `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`;
+const NOTES_LOCAL_HOST = `notes.localhost:${LOCAL_FRONT_DOOR_PORT}`;
 // The `NOTES_OWNER_EMAILS` vitest.config.ts binds.
 const OWNER_EMAIL = 'owner@example.com';
 /** What a request whose forwarded host names no product gets instead of a realm. */
@@ -99,7 +104,7 @@ describe('request → auth realm', () => {
 
   it('refuses a bare loopback host, which names no product', async () => {
     expect(await authBaseUrlFor(baseEnv, 'localhost:8797')).toBe(REFUSED);
-    expect(await authBaseUrlFor(baseEnv, 'localhost:1900')).toBe(REFUSED);
+    expect(await authBaseUrlFor(baseEnv, `localhost:${LOCAL_FRONT_DOOR_PORT}`)).toBe(REFUSED);
   });
 
   it('matches a manifest product apex host exactly, case-insensitively (production)', async () => {

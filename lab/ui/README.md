@@ -4,7 +4,7 @@ Every `@workers/react-ui` component, live, hot-reloading, against the real theme
 engine — plus a place to draft new screens before they become product code.
 
 ```bash
-pnpm --filter @lab/ui dev      # http://localhost:5199
+pnpm --filter @lab/ui dev      # http://localhost:5198
 ```
 
 `@lab/ui` deploys nothing and is in no deploy-path filter, so iterating here
@@ -333,15 +333,15 @@ and checked against a real `notes-app-worker` build.
 ## Things that will bite you
 
 **The lab's port is `external`, and `dev-kill.sh` must keep treating it so.** The
-lab binds 5199, listed in `config/product-topology.json`'s `ports.reserved` so
+lab binds 5198, listed in `config/product-topology.json`'s `ports.reserved` so
 the product scaffolder can never allocate it. Reserved entries carry `boundBy`,
-and 5199 is `external`: never swept, never preflighted, and **named** in
+and 5198 is `external`: never swept, never preflighted, and **named** in
 `dev:kill`'s output when it is up — read as "a port my dev stack binds" instead,
 it gets `kill -9`d without a word every time anyone starts a dev stack, and a
 sibling worktree's lab blocks `pnpm run dev` here over a port that stack never
 binds. It is also `slotShifted: false`, because `lab/ui/vite.config.ts` hardcodes
-`port: 5199, strictPort: true` and does not go through `@workers/client-config`
-— so unlike every product's Vite port it is 5199 on every dev slot. If you move
+`port: 5198, strictPort: true` and does not go through `@workers/client-config`
+— so unlike every product's Vite port it is 5198 on every dev slot. If you move
 the lab onto the shared config, that flag moves with it.
 
 **A theming preview owns the whole document while it is on screen.**
