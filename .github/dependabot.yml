@@ -16,6 +16,9 @@ updates:
       # Held to the `.nvmrc` major by syncpack; it moves with Node, by hand.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # The e2e-bdd oracle must parse as playwright-bdd does, so these move with its versions.
+      - dependency-name: '@cucumber/*'
+        update-types: ['version-update:semver-major']
     # A dependency joins the first group that matches it, so better-auth is listed first.
     groups:
       # Pinned exactly and moved together, never auto-merged: docs/versions.md#better-auth
