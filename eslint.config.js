@@ -279,7 +279,7 @@ export default tseslint.config(
   // Node-run tooling: scripts/ and the build-time config package. No tsconfig project, so only the
   // syntactic rules apply, `no-undef` above all.
   {
-    files: ['packages/client-config/**/*.js'],
+    files: ['packages/client-config/**/*.js', '.opencode/plugins/**/*.js'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module',

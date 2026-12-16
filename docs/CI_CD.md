@@ -84,8 +84,8 @@ container's features, and Docker base images.
 - **Auto-merge:** `dependabot-automerge.yml` enables auto-merge on Dependabot's minor and patch
   pull requests, and GitHub squash-merges each once `CI Status Check` passes. Majors and the
   better-auth group wait for a person. It needs two settings: **Allow auto-merge** under the
-  repository's Settings → General, and the ruleset applied (`pnpm run repo:protect`), since
-  without a required check auto-merge merges at once.
+  repository's Settings → General, and the ruleset applied (`pnpm run repo:protect`); until then
+  every update waits for a person.
 
 A Dependabot pull request that fails CI stays open; fix it on its branch or close it. The
 [update skill](../.agents/skills/update/SKILL.md) covers what Dependabot leaves behind.

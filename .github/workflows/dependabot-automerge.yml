@@ -1,8 +1,8 @@
 name: Dependabot auto-merge
 
-# Turns on auto-merge for Dependabot's minor and patch pull requests, which GitHub squash-merges
-# once `CI Status Check` passes; majors and the better-auth group wait for a person. It needs
-# "Allow auto-merge" in the repository settings and the ruleset applied: docs/CI_CD.md#dependabot
+# Auto-merge for Dependabot's minor and patch updates once `CI Status Check` passes, and only while
+# the base branch requires it: majors, the better-auth group and an unprotected branch wait for a
+# person. It needs "Allow auto-merge" in the settings: docs/CI_CD.md#dependabot
 
 on:
   pull_request:
@@ -33,4 +33,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "$PR_URL"
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          required=$(gh api "repos/$REPO/rules/branches/$BASE" \
+            --jq '[.[] | select(.type == "required_status_checks")] | length')
+          if [ "$required" -eq 0 ]; then
+            echo "::notice::$BASE requires no status check, so this waits for a person: pnpm run repo:protect"
+            exit 0
+          fi
+          gh pr merge --auto --squash "$PR_URL"
