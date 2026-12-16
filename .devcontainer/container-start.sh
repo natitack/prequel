@@ -32,6 +32,8 @@ if [ "${1:-}" = "--provision" ]; then
       break
     fi
   done
+  # Released first, so a status that is no longer `running` means the lock is free.
+  exec 8>&-
   printf '%s\n' "$outcome" >"$STATE/status"
   exit 0
 fi
