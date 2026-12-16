@@ -4,7 +4,7 @@
  */
 
 import type { Context } from 'hono';
-import { setSignedCookie } from 'hono/cookie';
+import { setCookie } from 'hono/cookie';
 import { envRecord } from '@workers/shared';
 import type { ResolvedAuthInstance } from './auth.js';
 import type { Env, AppVariables } from './env.js';
@@ -56,6 +56,20 @@ export async function insertSession(db: D1Database, userId: string): Promise<str
   return sessionToken;
 }
 
+/** Better Auth's signed value: the token, a dot, and the base64 HMAC-SHA256 of the token alone. */
+export async function signCookieValue(value: string, secret: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(value));
+  return `${value}.${btoa(String.fromCharCode(...new Uint8Array(signature)))}`;
+}
+
 /** Sets the session cookie for a raw token, with the resolved instance's name and flags. */
 export async function setSessionCookie(
   c: Context<{ Bindings: Env; Variables: AppVariables }>,
@@ -63,7 +77,7 @@ export async function setSessionCookie(
   instance: Pick<ResolvedAuthInstance, 'sessionCookieName' | 'cookieSecure'>
 ): Promise<void> {
   const baSecret = envRecord<string>(c.env).BETTER_AUTH_SECRET ?? DEFAULT_BA_SECRET;
-  await setSignedCookie(c, instance.sessionCookieName, sessionToken, baSecret, {
+  setCookie(c, instance.sessionCookieName, await signCookieValue(sessionToken, baSecret), {
     path: '/',
     httpOnly: true,
     secure: instance.cookieSecure,
