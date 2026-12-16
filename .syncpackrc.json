@@ -34,7 +34,7 @@
   ],
   "semverGroups": [
     {
-      "label": "better-auth is pinned EXACTLY (no range) — upstream better-auth#10315 hangs forever on Cloudflare Workers. A caret is what let 1.6.5 drift to 1.6.25 in #309 and broke staging E2E. 1.7.18 runs behind api-gateway-worker's src/better-auth-storage.ts workaround; every bump is deliberate and re-read against that issue. Unpin when the issue is fixed.",
+      "label": "better-auth is pinned EXACTLY (no range): upstream better-auth#10315 can hang a Cloudflare Worker, and a caret would let a patch release change the internals api-gateway-worker's src/better-auth-storage.ts workaround relies on. Every bump is deliberate and re-read against that issue. Unpin when it is fixed.",
       "packages": ["**"],
       "dependencies": ["better-auth", "@better-auth/passkey", "@better-auth/core"],
       "range": ""

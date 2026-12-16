@@ -27,11 +27,11 @@
     "lucide-react": "^1.59.0"
   },
   "peerDependencies": {
-    "@better-auth/passkey": "1.7.18",
+    "@better-auth/passkey": "1.7.30",
     "@tanstack/react-query": "^5.104.5",
     "@tanstack/react-router": "^1.170.45",
     "@testing-library/react": "^16.3.3",
-    "better-auth": "1.7.18",
+    "better-auth": "1.7.30",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "vitest": "~5.0.5"
@@ -48,7 +48,7 @@
     }
   },
   "devDependencies": {
-    "@better-auth/passkey": "1.7.18",
+    "@better-auth/passkey": "1.7.30",
     "@tanstack/react-query": "^5.104.5",
     "@tanstack/react-router": "^1.170.45",
     "@testing-library/jest-dom": "^7.0.1",
@@ -58,7 +58,7 @@
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitejs/plugin-react": "^6.1.2",
     "@vitest/coverage-istanbul": "^5.0.5",
-    "better-auth": "1.7.18",
+    "better-auth": "1.7.30",
     "happy-dom": "^21.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -23,7 +23,7 @@
     "test:e2e:ui": "bddgen && playwright test --ui"
   },
   "dependencies": {
-    "@better-auth/passkey": "1.7.18",
+    "@better-auth/passkey": "1.7.30",
     "@fontsource-variable/ibm-plex-sans": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@tanstack/react-query": "^5.104.5",
@@ -31,7 +31,7 @@
     "@workers/react-ui": "workspace:*",
     "@workers/shared": "workspace:*",
     "@workers/spa-host": "workspace:*",
-    "better-auth": "1.7.18",
+    "better-auth": "1.7.30",
     "lucide-react": "^1.52.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",

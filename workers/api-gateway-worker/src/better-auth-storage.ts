@@ -7,7 +7,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 
 const BETTER_AUTH_GLOBAL = Symbol.for('better-auth:global');
 
-/** Every slot core fills lazily via `ensureAsyncStorage` (1.7.18). */
+/** Every slot core fills lazily via `ensureAsyncStorage` (1.7.30). */
 export const BETTER_AUTH_STORAGE_KEYS = [
   'requestStateAsyncStorage',
   'endpointContextAsyncStorage',
