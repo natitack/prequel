@@ -6,7 +6,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { env } from 'cloudflare:workers';
-import { getProduct, type EnvName } from '@workers/product-manifest';
+import { LOCAL_FRONT_DOOR_PORT, getProduct, type EnvName } from '@workers/product-manifest';
 import app from '../src/index.js';
 import type { Env } from '../src/env.js';
 
@@ -83,13 +83,18 @@ describe('CORS origin matching in deployed environments', () => {
     });
 
     it('reflects a front-door hostname in local, on any slot', async () => {
-      for (const origin of ['http://notes.localhost:1900', 'http://notes-vite.s2.localhost:1900']) {
+      for (const origin of [
+        `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+        `http://notes-vite.s2.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+      ]) {
         expect(allowOrigin(await preflight(origin, { ENVIRONMENT: 'local' }))).toBe(origin);
       }
     });
 
     it('denies a front-door hostname outside local, and a lookalike inside it', async () => {
-      expect(allowOrigin(await preflight('http://notes.localhost:1900', PROD))).toBeNull();
+      expect(
+        allowOrigin(await preflight(`http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`, PROD))
+      ).toBeNull();
       const res = await preflight('http://notes.localhost.evil.com', { ENVIRONMENT: 'local' });
       expect(allowOrigin(res)).toBeNull();
     });

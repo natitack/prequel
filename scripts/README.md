@@ -224,7 +224,7 @@ servers and the workers of their in-flight test runs.
 **Ports are slot-shifted, and a listening socket is the lease.** Worker, inspector and Vite ports are
 literals in `workers/*/wrangler.toml` and `workers/*/vite.config.ts`, so on their own they allow one
 dev stack. A dev **slot** shifts every port by `SLOT_STRIDE * slot`, so up to `MAX_SLOTS` (3)
-worktrees run at once: a product on slot `n` is `<id>.s<n>.localhost:1900` through
+worktrees run at once: a product on slot `n` is `<id>.s<n>.localhost:1910` through
 [`front-door.mjs`](./dev/front-door.mjs). `dev-start.sh` preflights only the ports its stack and slot
 will bind and refuses by naming the owning worktree. There is no lock file: `ss` → pid → cwd cannot
 go stale.
@@ -232,7 +232,7 @@ go stale.
 **`ports.reserved` carries an owner, and only `boundBy != "external"` is swept or preflighted.**
 Generated from [`lib/ports.mjs`](./lib/ports.mjs) into `config/product-topology.json`, it answers
 "the allocator must not hand this out", which is wider than "my dev stack binds this": the design
-lab's 5199 is reserved, and `dev:kill` names it when it is listening but never kills it.
+lab's 5198 is reserved, and `dev:kill` names it when it is listening but never kills it.
 
 **Each worktree gets its own wrangler dev-service registry** via `WRANGLER_REGISTRY_PATH`
 (`~/.cache/prequel/wrangler-registry/<slug>`, `registryPathFor()` in `lib/dev-ports.mjs`), because

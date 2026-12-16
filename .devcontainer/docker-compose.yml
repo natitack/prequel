@@ -10,8 +10,8 @@ services:
       dockerfile: Dockerfile
 
     ports:
-      - '127.0.0.1:1900:1900' # the front door: http://<product>.localhost:1900
-      - '127.0.0.1:5199:5199' # the design lab
+      - '127.0.0.1:1910:1910' # the front door: http://<product>.localhost:1910
+      - '127.0.0.1:5198:5198' # the design lab
       - '127.0.0.1:8976:8976' # wrangler login's OAuth callback
 
     # A bare name leaves the variable unset when the host has none; an empty one reads as set.

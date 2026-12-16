@@ -6,7 +6,7 @@
 
 import { checkRecordHeightCeiling, formatCeilingViolations } from './height-check.ts';
 
-export const DEFAULT_BASE = 'http://localhost:5199';
+export const DEFAULT_BASE = 'http://localhost:5198';
 
 /** One render of every subject: a viewport width, and whether the page has a touch pointer. */
 export interface AuditPass {

@@ -6,7 +6,12 @@
 
 import { describe, it, expect } from 'vitest';
 import { env } from 'cloudflare:workers';
-import { getProduct, PRODUCTS, type ProductManifest } from '@workers/product-manifest';
+import {
+  LOCAL_FRONT_DOOR_PORT,
+  getProduct,
+  PRODUCTS,
+  type ProductManifest,
+} from '@workers/product-manifest';
 import { createAuth } from '../src/auth.js';
 import type { Env } from '../src/env.js';
 import { fetchAs } from './helpers.js';
@@ -62,9 +67,11 @@ describe('CORS origin matching', () => {
 
   it('allows localhost origins via the local-dev bypass', async () => {
     // vitest runs as `ENVIRONMENT=local`, where a loopback dev server is trusted.
-    const response = await preflight({ origin: 'http://notes.localhost:1900' });
+    const response = await preflight({ origin: `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}` });
     expect(response.status).toBe(204);
-    expect(response.headers.get('access-control-allow-origin')).toBe('http://notes.localhost:1900');
+    expect(response.headers.get('access-control-allow-origin')).toBe(
+      `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`
+    );
   });
 });
 
@@ -80,7 +87,7 @@ describe('Better Auth cookie Domain attribute (manifest-derived by env)', () => 
 
 describe('CORS Access-Control-Allow-Headers', () => {
   it('advertises the baseline headers (Content-Type, Authorization, X-Requested-With)', async () => {
-    const response = await preflight({ origin: 'http://notes.localhost:1900' });
+    const response = await preflight({ origin: `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}` });
     expect(response.status).toBe(204);
     const allowHeaders = (response.headers.get('access-control-allow-headers') ?? '').toLowerCase();
     expect(allowHeaders).toContain('content-type');
@@ -90,7 +97,7 @@ describe('CORS Access-Control-Allow-Headers', () => {
 
   it('does not advertise a header outside the baseline because a preflight asked for it', async () => {
     const response = await preflight({
-      origin: 'http://notes.localhost:1900',
+      origin: `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
       requestHeaders: 'X-Custom-Override, X-User-Context',
     });
     const allowHeaders = (response.headers.get('access-control-allow-headers') ?? '').toLowerCase();

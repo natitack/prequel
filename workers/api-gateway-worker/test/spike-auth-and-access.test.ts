@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { env } from 'cloudflare:workers';
-import { getProduct } from '@workers/product-manifest';
+import { LOCAL_FRONT_DOOR_PORT, getProduct } from '@workers/product-manifest';
 import { createAuth } from '../src/auth.js';
 
 /**
@@ -62,9 +62,12 @@ describe('Spike: Better Auth D1 auto-detection', () => {
 describe('Spike: Better Auth handler responds', () => {
   it('returns 404 for unmatched auth routes', async () => {
     const auth = getTestAuth();
-    const req = new Request('http://notes.localhost:1900/api/auth/nonexistent', {
-      method: 'GET',
-    });
+    const req = new Request(
+      `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}/api/auth/nonexistent`,
+      {
+        method: 'GET',
+      }
+    );
     const res = await auth.handler(req);
     expect(res).toBeDefined();
     expect(res.status).toBeGreaterThanOrEqual(400);

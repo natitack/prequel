@@ -187,7 +187,7 @@ git rev-parse --git-path hooks/pre-push   # absolute and inside this worktree is
 | ----------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Dev ports (worker, inspector, Vite) | per-worktree slot | `pnpm run dev` leases a slot that shifts every port by 1000 × slot, so up to three stacks run at once              |
 | Dev-slot leases                     | shared            | A lease whose process or worktree is gone is reclaimed. `pnpm run dev:slots` lists them; `DEV_SLOT=<n>` forces one |
-| Front door (port 1900)              | shared            | One router for every slot; a slot above 0 is addressed as `<product>.s<n>.localhost:1900`                          |
+| Front door (port 1910)              | shared            | One router for every slot; a slot above 0 is addressed as `<product>.s<n>.localhost:1910`                          |
 | turbo cache                         | shared            | Deliberate. Never set `TURBO_CACHE_DIR`                                                                            |
 | pnpm store                          | one per device    | pnpm hardlinks only within one filesystem, so the checkout and the worktree root each have their own               |
 | Playwright browsers                 | shared            | Content-addressed by revision, read-only during a run                                                              |

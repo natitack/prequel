@@ -33,7 +33,7 @@ example product is **Notes**: an invite-only notes app with passkeys and magic l
    pnpm run dev
    ```
 
-4. **Sign in** at <http://notes.localhost:1900> as `owner@example.com`. Locally wrangler simulates
+4. **Sign in** at <http://notes.localhost:1910> as `owner@example.com`. Locally wrangler simulates
    email: the dev console prints the path of a message file holding the magic link. Open
    the link, then register a passkey.
 
@@ -67,7 +67,7 @@ a Cloudflare token as GitHub secrets, so every push to `main` deploys.
 | [@workers/client-config](packages/client-config/)       | The Vite and Vitest config every SPA shares                                 |
 | [@workers/spa-e2e](packages/spa-e2e/)                   | Playwright and Gherkin kit: CSP fixture, auth mocks, screenshots            |
 | [@workers/ui-inspector](packages/ui-inspector/)         | Dev-only alt-click from an element to its source                            |
-| [@lab/ui](lab/ui/)                                      | The design lab: every component live at <http://localhost:5199>             |
+| [@lab/ui](lab/ui/)                                      | The design lab: every component live at <http://localhost:5198>             |
 | [scripts](scripts/)                                     | Oracles, generators, the dev stack and the deploy                           |
 
 ## How changes are verified

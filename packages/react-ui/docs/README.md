@@ -15,7 +15,7 @@ consumes it the same way.
 ## Working on this package
 
 ```bash
-pnpm --filter @lab/ui dev      # http://localhost:5199
+pnpm --filter @lab/ui dev      # http://localhost:5198
 ```
 
 **The [design lab](../../../lab/ui/README.md) is the way to iterate on react-ui**,

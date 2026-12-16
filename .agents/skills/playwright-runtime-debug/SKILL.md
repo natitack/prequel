@@ -25,7 +25,7 @@ afterwards.
 
 - **The app**: start its Vite server. Notes is `pnpm --filter notes-app-worker run dev:vite`, at
   http://localhost:5179. Against the full stack instead (`pnpm run dev`), the front door is
-  http://notes.localhost:1900.
+  http://notes.localhost:1910.
 - **The browser**: `openBrowser()` from `@workers/spa-e2e`. In the dev container, start Chromium once
   with `scripts/dev/screenshot-chrome.sh start` and set
   `PLAYWRIGHT_CDP_ENDPOINT=http://localhost:9222` ([why](../../../lab/ui/docs/screenshot-capture.md)).

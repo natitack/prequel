@@ -36,7 +36,7 @@ pids start over in a new container, and Zed's proxy would otherwise act on a sta
 | VS Code supplies                          | Under Zed                                                                                      |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | The two lifecycle hooks                   | The container's command runs both ([above](#a-container-that-provisions-itself))               |
-| Any listening port, forwarded on demand   | Only the ports Compose publishes: 1900, 5199, 8976. Reach anything else from a container shell |
+| Any listening port, forwarded on demand   | Only the ports Compose publishes: 1910, 5198, 8976. Reach anything else from a container shell |
 | The host's `user.name` and `user.email`   | The identity file on the `data` volume ([devcontainer.md](./devcontainer.md#sign-in))          |
 | A git credential helper while it attaches | `gh`'s helper, which `post-start.sh` re-applies on every start                                 |
 | The host's SSH agent                      | None: git reaches GitHub over HTTPS through `gh`                                               |

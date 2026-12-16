@@ -36,7 +36,7 @@ import {
   parsePublicHost, // (host, base) -> { slotZeroHost } | null — `<label><base>`, exactly
   publicOrigin, // (label, base) -> https://<label><base>
   withPublicBase, // (url, base) -> a slot-0 `.localhost` origin moved to the base
-  localOrigin, // (label, slot) -> http://<label>[.s<n>].localhost:1900
+  localOrigin, // (label, slot) -> http://<label>[.s<n>].localhost:1910
   ROUTE_GROUP_WORKERS, // route group -> the backend workers the gateway calls for it
   workersDevApex, // (workerName) -> https://<workerName>.<WORKERS_DEV_SUBDOMAIN>.workers.dev
   PRODUCTS,
@@ -89,12 +89,12 @@ A3 forbids the bare form anywhere in the list.
 
 `extraTrustedOrigins` stays the way to trust a specific unrelated origin. In
 `local` it is derived, not declared: it holds the product's Vite dev server,
-`http://<id>-vite.localhost:1900`, whose `Origin` differs from the forwarded host
+`http://<id>-vite.localhost:1910`, whose `Origin` differs from the forwarded host
 during `pnpm run dev`.
 
 **`local` declares ports, not origins.** A product file is a `ProductManifestInput`
 whose `domains.local` is `{ port, vitePort }`; the
-registry derives the apex `http://<id>.localhost:1900` from the id, so a local
+registry derives the apex `http://<id>.localhost:1910` from the id, so a local
 URL is never spelled by hand.
 
 The full list handed to better-auth is `[apex, ...subdomainWildcard,
@@ -304,7 +304,7 @@ set, the bars follow the device's own mode.
   unique per environment (`assertDistinctApexHosts`, at load), so a forwarded
   host names one product or none.
 - **`domains.local` names slot-0 origins.** On a dev slot above 0 the same
-  stack answers at `<id>.s<n>.localhost:1900`, and `scripts/dev/dev-worker.mjs`
+  stack answers at `<id>.s<n>.localhost:1910`, and `scripts/dev/dev-worker.mjs`
   passes every worker its slot as a `DEV_SLOT` var. Read a local origin through
   `localDomainSet(domains.local, parseDevSlot(raw))`, never from a second list
   of hosts: a list matched to products by position re-aims every entry after

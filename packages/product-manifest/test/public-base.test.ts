@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LOCAL_FRONT_DOOR_PORT,
   PRODUCTS,
   deriveAuthConfig,
   localDomainSet,
@@ -68,20 +69,20 @@ describe('publicOrigin / withPublicBase / publicDomainSet', () => {
   });
 
   it('moves a slot-0 <label>.localhost origin to the base and keeps the rest of the URL', () => {
-    expect(withPublicBase('http://notes.localhost:1900', BASE)).toBe(
+    expect(withPublicBase(`http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`, BASE)).toBe(
       'https://notes--pr-12.example.com'
     );
-    expect(withPublicBase('http://notes.localhost:1900/app?x=1', BASE)).toBe(
+    expect(withPublicBase(`http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}/app?x=1`, BASE)).toBe(
       'https://notes--pr-12.example.com/app?x=1'
     );
   });
 
   it('leaves every other URL untouched', () => {
     for (const url of [
-      'http://localhost:1900/api/notes/oauth/callback',
+      `http://localhost:${LOCAL_FRONT_DOOR_PORT}/api/notes/oauth/callback`,
       'https://notes.example.com',
-      'http://notes.s1.localhost:1900',
-      'http://notes.localhost.example.com:1900',
+      `http://notes.s1.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+      `http://notes.localhost.example.com:${LOCAL_FRONT_DOOR_PORT}`,
     ]) {
       expect(withPublicBase(url, BASE)).toBe(url);
     }
@@ -140,10 +141,10 @@ describe('productDomainSet with a base', () => {
 describe('parsePublicHost', () => {
   it('reads <label><base> as that label on slot 0', () => {
     expect(parsePublicHost('notes--pr-12.example.com', BASE)).toEqual({
-      slotZeroHost: 'notes.localhost:1900',
+      slotZeroHost: `notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
     });
     expect(parsePublicHost(' Notes--PR-12.example.com ', BASE)).toEqual({
-      slotZeroHost: 'notes.localhost:1900',
+      slotZeroHost: `notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
     });
   });
 
@@ -152,7 +153,7 @@ describe('parsePublicHost', () => {
     'example.com',
     'pr-12.example.com',
     'notes--pr-13.example.com',
-    'notes--pr-12.example.com:1900',
+    `notes--pr-12.example.com:${LOCAL_FRONT_DOOR_PORT}`,
     'notes--pr-12.example.com.evil.com',
     'evil.com/notes--pr-12.example.com',
     'a.notes--pr-12.example.com',
@@ -176,10 +177,13 @@ describe('matchProduct — a preview host names its product only on the configur
     }
   });
 
-  it('still matches <id>.localhost:1900, which the stack reaches itself by', () => {
+  it(`still matches <id>.localhost:${LOCAL_FRONT_DOOR_PORT}, which the stack reaches itself by`, () => {
     for (const product of PRODUCTS) {
       expect(
-        matchProduct(`${product.id}.localhost:1900`, 'local', { localSlot: 0, localBase: BASE })?.id
+        matchProduct(`${product.id}.localhost:${LOCAL_FRONT_DOOR_PORT}`, 'local', {
+          localSlot: 0,
+          localBase: BASE,
+        })?.id
       ).toBe(product.id);
     }
   });
@@ -248,8 +252,8 @@ describe('deriveAuthConfig with a base', () => {
         deriveAuthConfig(product, 'local')
       );
       expect(deriveAuthConfig(product, 'local').trustedOrigins).toEqual([
-        `http://${product.id}.localhost:1900`,
-        `http://${product.id}-vite.localhost:1900`,
+        `http://${product.id}.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+        `http://${product.id}-vite.localhost:${LOCAL_FRONT_DOOR_PORT}`,
       ]);
     }
   });

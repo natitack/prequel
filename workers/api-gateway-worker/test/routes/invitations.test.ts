@@ -14,6 +14,7 @@ import invitationRoutes from '../../src/routes/invitations.js';
 import type { Env, AppVariables } from '../../src/env.js';
 import { cleanupTestData, createProductSession, productHost } from '../helpers.js';
 import { productFixture } from '../fixtures.js';
+import { LOCAL_FRONT_DOOR_PORT } from '@workers/product-manifest';
 
 const NOTES = productHost('notes');
 // The `NOTES_OWNER_EMAILS` vitest.config.ts binds.
@@ -145,7 +146,7 @@ describe('POST /invitations', () => {
     expect(emailed).toBe(true);
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe('guest@example.com');
-    expect(sent[0].text).toContain('http://notes.localhost:1900');
+    expect(sent[0].text).toContain(`http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`);
   });
 
   it('returns the live invitation again, with 200, rather than a second one', async () => {

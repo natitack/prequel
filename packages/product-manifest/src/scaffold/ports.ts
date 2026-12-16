@@ -18,8 +18,8 @@ export const PORT_RANGES: Record<keyof PortTriple, readonly [number, number]> = 
   vite: [5170, 5199],
 };
 
-/** Ports in no wrangler config: the dev front door and the design lab (scripts/lib/ports.mjs). */
-export const RESERVED_PORTS: readonly number[] = [1900, 5199];
+/** Ports in no wrangler config, the front door and the design lab: scripts/lib/ports.mjs's. */
+export const RESERVED_PORTS: readonly number[] = [1910, 5198];
 
 export interface AllocateOptions {
   reserved?: readonly number[];

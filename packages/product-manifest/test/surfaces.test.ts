@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  LOCAL_FRONT_DOOR_PORT,
   APP_HEALTH_PATH,
   ENV_NAMES,
   PRODUCTS,
@@ -17,7 +18,7 @@ const withApex = (base: ProductManifest, id: string, host: string): ProductManif
   frontendWorker: `${id}-worker`,
   domains: {
     ...base.domains,
-    local: { ...base.domains.local, apex: `http://${id}.localhost:1900` },
+    local: { ...base.domains.local, apex: `http://${id}.localhost:${LOCAL_FRONT_DOOR_PORT}` },
     staging: { ...base.domains.staging, apex: `https://${id}-staging.example.workers.dev` },
     production: { ...base.domains.production, apex: `https://${host}` },
   },

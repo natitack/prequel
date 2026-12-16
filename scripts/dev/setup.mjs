@@ -32,7 +32,7 @@ export function checklist({ gh, wrangler, ai, opencode = {} }) {
     left.push(
       'Sign in to Cloudflare, to deploy and to give the agents a model through AI Gateway: ' +
         'pnpm run cf:login (wrangler login, then ai:gateway;' +
-        ' `-- --device` where the browser cannot reach port 8976)'
+        ' `-- --device` where the browser cannot reach the callback port)'
     );
   if (!ai)
     left.push(

@@ -10,7 +10,7 @@ import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { warmUpBudget } from '../src/test-helpers/fs-scaled-budget';
 import worker from '../src/index.js';
-import { getProduct, workersDevApex } from '@workers/product-manifest';
+import { LOCAL_FRONT_DOOR_PORT, getProduct, workersDevApex } from '@workers/product-manifest';
 import { resolveInstanceForProduct } from '../src/auth.js';
 import type { Env } from '../src/env.js';
 
@@ -93,7 +93,10 @@ function hostOnly(apex: string, ...extraTrustedOrigins: string[]) {
 /** What each environment's apex decides; the workers.dev subdomain is the account's. */
 const ORIGIN: Record<string, Record<Environment, ReturnType<typeof hostOnly>>> = {
   notes: {
-    local: hostOnly('http://notes.localhost:1900', 'http://notes-vite.localhost:1900'),
+    local: hostOnly(
+      `http://notes.localhost:${LOCAL_FRONT_DOOR_PORT}`,
+      `http://notes-vite.localhost:${LOCAL_FRONT_DOOR_PORT}`
+    ),
     staging: hostOnly(workersDevApex('notes-app-staging')),
     production: hostOnly(workersDevApex('notes-app')),
   },
@@ -156,7 +159,7 @@ async function authConfigThroughGateway(host: string, environment: Environment) 
 describe('a request from the product apex reaches that product, through the whole gateway', () => {
   beforeAll(async () => {
     // The first fetch pays the worker's module-graph import.
-    await authConfigThroughGateway('notes.localhost:1900', 'local');
+    await authConfigThroughGateway(`notes.localhost:${LOCAL_FRONT_DOOR_PORT}`, 'local');
   }, warmUpBudget(env));
 
   it.each(ROWS)('%s in %s', async (productId, environment) => {

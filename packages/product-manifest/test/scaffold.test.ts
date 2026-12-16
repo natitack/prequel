@@ -20,7 +20,12 @@ import {
   type ScaffoldAccessMode,
   type ScaffoldHost,
 } from '../src/scaffold/index.js';
-import { ProductManifestSchema, ROUTE_GROUPS, workersDevApex } from '../src/index.js';
+import {
+  LOCAL_FRONT_DOOR_PORT,
+  ProductManifestSchema,
+  ROUTE_GROUPS,
+  workersDevApex,
+} from '../src/index.js';
 import { renderThemeBoot } from '../src/icons/index.js';
 
 /** The ports actually claimed in this repo today. */
@@ -53,8 +58,10 @@ describe('allocatePorts', () => {
   it('skips reserved ports', () => {
     const claimed: ClaimedPorts = { worker: [8079], inspector: [9230], vite: [5172] };
     expect(allocatePorts(claimed, { reserved: [5174] }).vite).not.toBe(5174);
-    // The design lab's 5199 is reserved by default, though no wrangler config claims it.
-    expect(allocatePorts({ worker: [], inspector: [], vite: [5197] }).vite).not.toBe(5199);
+    // The design lab's port is reserved by default, though no wrangler config claims it.
+    const lab = RESERVED_PORTS.find((port) => port >= PORT_RANGES.vite[0]) ?? -1;
+    expect(lab).toBeGreaterThan(0);
+    expect(allocatePorts({ worker: [], inspector: [], vite: [lab - 1] }).vite).not.toBe(lab);
   });
 
   it('is idempotent — re-running for an existing product returns its own ports', () => {
@@ -74,8 +81,8 @@ describe('allocatePorts', () => {
   });
 
   it('finds room below a high outlier instead of throwing past it', () => {
-    // The design lab's 5199 tops the vite range, so the fallback must find room below it.
-    const claimed: ClaimedPorts = { ...CLAIMED, vite: [...CLAIMED.vite, 5199] };
+    // A port at the top of the vite range leaves nothing above it, so the fallback looks below.
+    const claimed: ClaimedPorts = { ...CLAIMED, vite: [...CLAIMED.vite, PORT_RANGES.vite[1]] };
     const vite = allocatePorts(claimed).vite;
     const taken = new Set([...claimed.vite, ...RESERVED_PORTS]);
     expect(vite).toBeGreaterThanOrEqual(PORT_RANGES.vite[0]);
@@ -186,9 +193,11 @@ describe('renderProductManifest', () => {
         expect(product.frontendWorker).toBe(s.workerDir);
         // The Vite origin must be trusted, or dev-server sign-in is rejected.
         expect(product.domains.local.extraTrustedOrigins).toEqual([
-          `http://${s.id}-vite.localhost:1900`,
+          `http://${s.id}-vite.localhost:${LOCAL_FRONT_DOOR_PORT}`,
         ]);
-        expect(product.domains.local.apex).toBe(`http://${s.id}.localhost:1900`);
+        expect(product.domains.local.apex).toBe(
+          `http://${s.id}.localhost:${LOCAL_FRONT_DOOR_PORT}`
+        );
         expect(product.domains.local).toMatchObject({ port: PORTS.worker, vitePort: PORTS.vite });
         if (host === 'custom-domain') {
           expect(product.domains.staging.zoneName).toBe('atlas-brief-staging.dev');

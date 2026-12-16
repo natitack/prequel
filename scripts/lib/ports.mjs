@@ -7,7 +7,10 @@ import { ROOT, readAllWorkerConfigs } from './wrangler-scan.mjs';
 /** Vite's default when `defineClientViteConfig` is called without a port. */
 export const DEFAULT_VITE_PORT = 5173;
 
-export const FRONT_DOOR_PORT = 1900;
+/** Published on the host: containers running side by side need different numbers. */
+export const FRONT_DOOR_PORT = 1910;
+
+export const DESIGN_LAB_PORT = 5198;
 
 /** Ports in no config file, off-limits to the allocator; `boundBy` says who binds each. */
 
@@ -19,7 +22,7 @@ export const RESERVED_PORTS = [
     slotShifted: false,
   },
   {
-    port: 5199,
+    port: DESIGN_LAB_PORT,
     label: 'design lab (pnpm --filter @lab/ui dev)',
     boundBy: 'external',
     slotShifted: false,
