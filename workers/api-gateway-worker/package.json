@@ -21,11 +21,11 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@better-auth/passkey": "1.7.18",
+    "@better-auth/passkey": "1.7.30",
     "@hono/zod-validator": "^0.9.1",
     "@workers/product-manifest": "workspace:*",
     "@workers/shared": "workspace:*",
-    "better-auth": "1.7.18",
+    "better-auth": "1.7.30",
     "hono": "^4.13.13",
     "hono-rate-limiter": "^0.5.4",
     "zod": "^4.6.7"
