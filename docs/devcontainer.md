@@ -20,6 +20,7 @@ that creates the container.
 | Image            | gitleaks at a pinned version and checksum, the binary the pre-commit hook scans with         |
 | Image            | Claude Code, from the official native installer (`~/.local/bin/claude`); it updates itself   |
 | Image            | Playwright's system libraries for Chromium; starship, fzf, bat, fd, eza, zoxide, delta, tmux |
+| Image            | `browser.sh` as `$BROWSER` and `xdg-open`: a URL to open becomes a terminal link to click    |
 | Feature          | GitHub CLI (`gh`), pinned in `devcontainer-lock.json`                                        |
 | `post-create.sh` | corepack's pnpm, and the checkout trusted as a git `safe.directory`                          |
 | `post-create.sh` | `pnpm install`, `pnpm run worktree:init` (git hooks, built packages), Playwright's Chromium  |

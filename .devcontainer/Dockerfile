@@ -38,6 +38,9 @@ RUN printf '\n# devcontainer: mirror $BASH_ENV into interactive shells\n[ -n "$B
 # for every process, including an editor's agent server, which reads no shell rc file.
 ENV PATH="/home/node/.local/bin:/home/node/.opencode/bin:${PATH}"
 
+ENV BROWSER=/workspaces/prequel/.devcontainer/browser.sh
+RUN ln -s /workspaces/prequel/.devcontainer/browser.sh /usr/local/bin/xdg-open
+
 # Claude Code keeps .claude.json beside its credentials, on the volume, only when this is set.
 ENV CLAUDE_CONFIG_DIR=/home/node/.claude
 

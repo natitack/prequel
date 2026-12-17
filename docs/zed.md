@@ -40,7 +40,7 @@ pids start over in a new container, and Zed's proxy would otherwise act on a sta
 | The host's `user.name` and `user.email`   | The identity file on the `data` volume ([devcontainer.md](./devcontainer.md#sign-in))          |
 | A git credential helper while it attaches | `gh`'s helper, which `post-start.sh` re-applies on every start                                 |
 | The host's SSH agent                      | None: git reaches GitHub over HTTPS through `gh`                                               |
-| A browser helper for `gh auth login`      | `gh auth login` prints a device code to enter in a host browser                                |
+| A browser helper for sign-ins             | `$BROWSER` and `xdg-open` print the URL as a link to click: `.devcontainer/browser.sh`         |
 | A rebuild command                         | None ([Rebuilding](#rebuilding))                                                               |
 | The `vscode` block of `devcontainer.json` | [.zed/settings.json](../.zed/settings.json), and the `zed.extensions` list                     |
 
