@@ -58,8 +58,9 @@
     "@agentclientprotocol/claude-agent-acp",
   ],
   // System binaries, not npm dependencies: `ss` (dev-slot liveness), `findmnt` (the gateway
-  // suite's filesystem probe), `gitleaks` (the secret scan) and `opencode` (setup's version check).
-  "ignoreBinaries": ["findmnt", "gitleaks", "opencode", "ss"],
+  // suite's filesystem probe), `gitleaks` (the secret scan), `opencode` (setup's version check) and
+  // `script` (a pty for browser.sh's test).
+  "ignoreBinaries": ["findmnt", "gitleaks", "opencode", "script", "ss"],
   "ignoreExportsUsedInFile": true,
   "exclude": ["duplicates"],
 }
