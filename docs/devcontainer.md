@@ -60,10 +60,10 @@ same list while anything is missing.
 
 1. **GitHub:** `gh auth login`. It prints a device code to enter in a host browser.
    `post-start.sh` then wires git to it (`gh auth setup-git`).
-2. **Cloudflare, and the agents' model:** `pnpm run cf:login`. Its `wrangler login` listens on
-   `0.0.0.0`, where the host browser's callback to the published port arrives (`-- --device` where
-   it cannot). Then, unless a key already gives the agents a model, it runs `pnpm run ai:gateway`
-   ([Model routes](#model-routes)).
+2. **Cloudflare:** `pnpm run cf:login`. Its `wrangler login` listens on `0.0.0.0`, where the host
+   browser's callback to the published port arrives (`-- --device` where it cannot).
+3. **The agents' model:** `pnpm run ai:key`, which asks for a provider and its key
+   ([Model routes](#model-routes)), or a `claude` `/login` or `opencode auth login`.
 
 ### Model routes
 
@@ -71,26 +71,23 @@ Every shell sources `scripts/dev/ai-env.sh` (through `bash-env.sh`), as does `ag
 Zed starts for an agent thread ([zed.md](zed.md#agents)). It picks one route for Claude Code and
 OpenCode, first match wins, and exports it as `PREQUEL_AI_ROUTE`:
 
-| Route        | When                          | What it exports                                                     |
-| ------------ | ----------------------------- | ------------------------------------------------------------------- |
-| `anthropic`  | `ANTHROPIC_API_KEY` is set    | nothing: both agents read the key                                   |
-| `openrouter` | `OPENROUTER_API_KEY` is set   | Claude Code's `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN`       |
-| `gateway`    | `pnpm run ai:gateway` has run | `ANTHROPIC_BASE_URL` and `ANTHROPIC_CUSTOM_HEADERS` for the gateway |
-| none         | none of these                 | nothing, so a `claude` `/login` or `opencode auth login` applies    |
+| Route        | When                        | What it exports                                                                              |
+| ------------ | --------------------------- | -------------------------------------------------------------------------------------------- |
+| `anthropic`  | `ANTHROPIC_API_KEY` is set  | nothing: both agents read the key                                                            |
+| `openrouter` | `OPENROUTER_API_KEY` is set | Claude Code's `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN`; OpenCode reads the key itself |
+| none         | neither                     | nothing, so a `claude` `/login` or `opencode auth login` applies                             |
 
-`PREQUEL_AI=anthropic|openrouter|gateway|off` forces one; `off` keeps a Claude subscription login in
-charge even with the gateway set up. Claude Code's `/status` shows the base URL in use.
+A key comes from the host first, else from the one `pnpm run ai:key` stored.
+`PREQUEL_AI=anthropic|openrouter|off` forces a route; `off` keeps a subscription login in charge
+despite a key. Claude Code's `/status` shows the base URL in use.
 
-`pnpm run ai:gateway` (`scripts/dev/ai-gateway.mjs`) finds or creates the gateway `prequel` (no
-caching, no prompt logs) and an API token with **Account · AI Gateway · Run**, both with the
-wrangler login when Cloudflare allows it. Where it does not, it prints the dashboard's token page,
-prefilled when it can be, and takes the token at a hidden prompt. The token goes to
-`~/.local/share/prequel/ai-gateway.env` (mode 600, on a volume), and OpenCode's Anthropic provider
-is pointed at the gateway in OpenCode's own user config under `~/.config/opencode/`. Requests are
-paid from the account's Unified Billing credits, bought under AI Gateway in the dashboard;
-Cloudflare adds 5% to each purchase. `pnpm run ai:gateway -- --remove` takes both back out.
+`pnpm run ai:key` (`scripts/dev/ai-key.mjs`) asks for `anthropic` or `openrouter` (or takes it as
+`-- openrouter`), then the key at a hidden prompt, or from stdin when that is not a terminal. It
+writes `~/.local/share/prequel/ai-key.env` (mode 600, on the `data` volume), one key at a time. It
+survives a rebuild and needs none: every new terminal and Zed agent thread picks it up.
+`pnpm run ai:key -- --remove` deletes it.
 
-The two keys pass through from the environment of whatever starts the container (the editor, or
+A host key passes through from the environment of whatever starts the container (the editor, or
 `docker compose`). An unset host variable stays unset in the container, and `bash-env.sh` unsets an
 empty one, since an empty key reads as an invalid one. A key changed on the host reaches the
 container only when it is recreated ([Rebuilding](#rebuilding)).

@@ -38,7 +38,7 @@ describe('checklist', () => {
     expect(left[0]).toMatch(/gh auth login/);
     expect(left[1]).toMatch(/pnpm run cf:login/);
     expect(left[1]).toMatch(/deploy/);
-    expect(left[2]).toMatch(/pnpm run ai:gateway/);
+    expect(left[2]).toMatch(/pnpm run ai:key/);
     expect(left[2]).toMatch(/claude/);
     expect(left[2]).toMatch(/opencode auth login/);
   });
@@ -109,7 +109,7 @@ describe('run', () => {
   it.each([
     ['an Anthropic key', { env: { ANTHROPIC_API_KEY: 'k' } }],
     ['an OpenRouter key', { env: { OPENROUTER_API_KEY: 'k' } }],
-    ['the Cloudflare AI Gateway', { env: { PREQUEL_AI_ROUTE: 'gateway' } }],
+    ['a key stored by ai:key', { env: { PREQUEL_AI_ROUTE: 'openrouter' } }],
     ['a Claude sign-in', { files: { '/home/me/.claude/.credentials.json': {} } }],
     ['an OpenCode sign-in', { files: { '/home/me/.local/share/opencode/auth.json': {} } }],
   ])('counts %s as a model provider', async (_label, machine) => {

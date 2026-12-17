@@ -67,8 +67,8 @@ build can add them. Paste these once per machine into Zed's settings (`zed: open
 ```
 
 The agent runs inside the container. `agent-acp.sh` applies a terminal's
-[model route](devcontainer.md#model-routes), the Cloudflare AI Gateway by default, so a thread needs
-no key or `env`, then starts the pinned Claude adapter (`@agentclientprotocol/claude-agent-acp`,
+[model route](devcontainer.md#model-routes), a host key or the one `pnpm run ai:key` stored, so a
+thread needs no key or `env`, then starts the pinned Claude adapter (`@agentclientprotocol/claude-agent-acp`,
 kept current by Dependabot) or `opencode acp`. With no route, `/login` in a Claude thread signs in
 onto the `claude` volume. Zed's registry agents work too, but take no route.
 
@@ -86,7 +86,7 @@ tree from inside the container; Open Folder browses the host.
 ## Rebuilding
 
 Zed reconnects a project to the container it remembers and never rebuilds one. After a change to
-`.devcontainer/`, or to pick up a new host `ANTHROPIC_API_KEY`:
+`.devcontainer/`, or to pick up a new host `ANTHROPIC_API_KEY` (`pnpm run ai:key` needs no rebuild):
 
 1. Quit Zed.
 2. From a host terminal in the repository:

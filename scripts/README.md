@@ -56,9 +56,9 @@ Every one of these is `pnpm run <script>` unless noted.
 | `stack-check.sh`       | Is the running stack working?                                               | `stack:check`                 |
 | `deps-fresh.mjs`       | Stop `dev` early when the install lags pnpm-lock.yaml                       | (dev-start pre-flight)        |
 | `maintenance.mjs`      | A product's maintenance kill-switch in `CONTROL_KV`                         | `maintenance`                 |
-| `cf-login.sh`          | `wrangler login`, then `ai-gateway.mjs --if-missing`                        | `cf:login`                    |
-| `ai-gateway.mjs`       | Route the agents' model through Cloudflare AI Gateway                       | `ai:gateway`                  |
-| `ai-env.sh`            | Pick the agents' model route: a key, or the gateway                         | (sourced by every shell)      |
+| `cf-login.sh`          | `wrangler login`, its callback on the published port                        | `cf:login`                    |
+| `ai-key.mjs`           | Store the agents' Anthropic or OpenRouter key on the data volume            | `ai:key`                      |
+| `ai-env.sh`            | Pick the agents' model route: a host key, else the stored one               | (sourced by every shell)      |
 | `agent-acp.sh`         | Start Claude Code's or OpenCode's ACP server for Zed, on that route         | (Zed's `agent_servers`)       |
 | `session-context.sh`   | Worktree/dev-slot/last-session state                                        | `bash dev/session-context.sh` |
 | `repo-protect.mjs`     | Apply `.github/rulesets/main.json` to the repository                        | `repo:protect`                |

@@ -30,15 +30,13 @@ export function checklist({ gh, wrangler, ai, opencode = {} }) {
   if (!gh) left.push('Sign in to GitHub (kept in a volume across rebuilds): gh auth login');
   if (!wrangler)
     left.push(
-      'Sign in to Cloudflare, to deploy and to give the agents a model through AI Gateway: ' +
-        'pnpm run cf:login (wrangler login, then ai:gateway;' +
-        ' `-- --device` where the browser cannot reach the callback port)'
+      'Sign in to Cloudflare, to deploy: pnpm run cf:login' +
+        ' (`-- --device` where the browser cannot reach the callback port)'
     );
   if (!ai)
     left.push(
-      'Give an agent a model: `pnpm run ai:gateway` (paid from Cloudflare credits), or run ' +
-        '`claude` and sign in, or `opencode auth login`, or export ANTHROPIC_API_KEY or ' +
-        'OPENROUTER_API_KEY on the host before the container starts'
+      'Give an agent a model: `pnpm run ai:key` (an Anthropic or OpenRouter key), or run ' +
+        '`claude` and sign in, or `opencode auth login`'
     );
   if (opencode.installed && opencode.installed !== opencode.pinned)
     left.push(

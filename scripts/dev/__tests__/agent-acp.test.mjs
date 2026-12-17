@@ -10,22 +10,19 @@ const made = [];
 afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 /** A machine whose `opencode` prints its arguments and the route it was started with. */
-function machine({ gateway = true } = {}) {
+function machine({ stored = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'agent-acp-'));
   made.push(dir);
   mkdirSync(join(dir, 'bin'));
   const fake = join(dir, 'bin', 'opencode');
   writeFileSync(
     fake,
-    '#!/usr/bin/env bash\necho "args=$* route=${PREQUEL_AI_ROUTE:-none} aig=${CF_AIG_TOKEN:-}"\n'
+    '#!/usr/bin/env bash\necho "args=$* route=${PREQUEL_AI_ROUTE:-none} or=${OPENROUTER_API_KEY:-}"\n'
   );
   chmodSync(fake, 0o755);
-  if (gateway) {
+  if (stored) {
     mkdirSync(join(dir, 'data', 'prequel'), { recursive: true });
-    writeFileSync(
-      join(dir, 'data', 'prequel', 'ai-gateway.env'),
-      'PREQUEL_AIG_ACCOUNT_ID=a\nPREQUEL_AIG_GATEWAY_ID=g\nPREQUEL_AIG_TOKEN=t\n'
-    );
+    writeFileSync(join(dir, 'data', 'prequel', 'ai-key.env'), 'OPENROUTER_API_KEY=t\n');
   }
   return {
     PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
@@ -40,7 +37,7 @@ describe('agent-acp.sh, which Zed starts for an agent thread', () => {
   it("starts OpenCode's ACP server on the route a shell would take", () => {
     const r = start(['opencode'], machine());
     expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout.trim()).toBe('args=acp route=gateway aig=t');
+    expect(r.stdout.trim()).toBe('args=acp route=openrouter or=t');
   });
 
   it('lets a key of your own win, as a shell does', () => {
@@ -50,7 +47,7 @@ describe('agent-acp.sh, which Zed starts for an agent thread', () => {
 
   it('treats an empty key as no key, as bash-env.sh does', () => {
     const r = start(['opencode'], { ...machine(), ANTHROPIC_API_KEY: '' });
-    expect(r.stdout).toContain('route=gateway');
+    expect(r.stdout).toContain('route=openrouter');
   });
 
   it('finds the Claude adapter the workspace pins', () => {
