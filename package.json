@@ -117,7 +117,7 @@
     "deploy": "node scripts/deploy/deploy.mjs",
     "deploy:ci": "node scripts/deploy/deploy-ci.mjs",
     "repo:protect": "node scripts/ci/repo-protect.mjs",
-    "ai:gateway": "node scripts/dev/ai-gateway.mjs",
+    "ai:key": "node scripts/dev/ai-key.mjs",
     "cf:login": "bash scripts/dev/cf-login.sh"
   },
   "devDependencies": {

@@ -128,8 +128,8 @@ pnpm run stack:check        # Is the running stack working? (read-only; 0 when n
 pnpm run reset:local        # Wipe local D1/KV, run migrations, seed
 pnpm --filter @lab/ui dev   # Design lab: every react-ui component live, http://localhost:5198
 pnpm run gen:product        # Scaffold the next product (docs/adding-a-product.md)
-pnpm run cf:login           # wrangler login, then the agents' model through Cloudflare AI Gateway
-pnpm run ai:gateway         # That model route alone; -- --remove undoes it
+pnpm run cf:login           # wrangler login, its callback on the container's published port
+pnpm run ai:key             # Store the agents' Anthropic or OpenRouter key; -- --remove clears it
 
 # Deploy (opt-in; docs/deployment-guide.md)
 pnpm run deploy             # Every worker to your account's workers.dev, after `wrangler login`
@@ -155,9 +155,9 @@ The rest are in root `package.json` and [scripts/README.md](scripts/README.md).
 ### Cloudflare & GitHub Auth
 
 Two sign-ins, once per container ([devcontainer.md](docs/devcontainer.md#sign-in)):
-`gh auth login`, and `pnpm run cf:login`, which runs `wrangler login` and then routes the agents'
-model through Cloudflare AI Gateway. A host `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` overrides
-that route ([model routes](docs/devcontainer.md#model-routes)). Local dev needs neither:
+`gh auth login` and `pnpm run cf:login`. The agents' model is your own key: `pnpm run ai:key` stores
+an Anthropic or OpenRouter key on a volume, and a host `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`
+wins over it ([model routes](docs/devcontainer.md#model-routes)). Local dev needs neither:
 `pnpm run dev` generates each worker's secrets into its gitignored `.dev.vars`. `git` authenticates
 through `gh auth setup-git`.
 

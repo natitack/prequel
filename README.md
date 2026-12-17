@@ -19,12 +19,13 @@ example product is **Notes**: an invite-only notes app with passkeys and magic l
 
    ```bash
    gh auth login          # GitHub, by device code
-   pnpm run cf:login      # Cloudflare, then the agents' model through AI Gateway
+   pnpm run cf:login      # Cloudflare, by its OAuth callback
+   pnpm run ai:key        # the agents' model: an Anthropic or OpenRouter key
    ```
 
-   Claude Code and OpenCode then reach their model through Cloudflare AI Gateway, paid from the
-   account's credits, in terminals and in Zed's agent panel. An `ANTHROPIC_API_KEY` or
-   `OPENROUTER_API_KEY` exported on the host overrides it
+   Claude Code and OpenCode then reach their model with that key, in terminals and in Zed's agent
+   panel. An `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` exported on the host wins over it, and a
+   `claude` or `opencode` login serves when there is no key
    ([model routes](docs/devcontainer.md#model-routes)).
 
 3. **Run it:**
