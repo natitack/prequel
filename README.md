@@ -30,11 +30,11 @@ starting blueprint.
 flowchart TD
   browser([Browser])
   subgraph public["Public origin"]
-    spa["&lt;product&gt;-app-worker<br/>SPA host"]
+    spa["{product}-app-worker<br/>SPA host"]
   end
   subgraph private["No public origin"]
     gateway["api-gateway-worker<br/>Better Auth per realm, route groups, CSRF, rate limits"]
-    backend["&lt;backend&gt;-worker<br/>Hono + Zod + OpenAPI"]
+    backend["{backend}-worker<br/>Hono + Zod + OpenAPI"]
     store[("D1 / KV<br/>provisioned by name")]
   end
   browser -->|"HTTPS + host-only cookie"| spa
