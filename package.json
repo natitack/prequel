@@ -100,6 +100,7 @@
     "session:report": "node scripts/reports/session-report.mjs",
     "caches:prune": "bash scripts/ci/prune-actions-caches.sh",
     "setup": "node scripts/dev/setup.mjs",
+    "project:init": "node scripts/dev/project-init.mjs",
     "worktree:new": "bash scripts/dev/worktree-new.sh",
     "worktree:init": "bash scripts/dev/worktree-init.sh",
     "worktree:list": "bash scripts/dev/worktree-list.sh",
