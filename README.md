@@ -27,22 +27,21 @@ starting blueprint.
 ## Architecture
 
 ```mermaid
-flowchart TD
-  browser([Browser])
-  subgraph public["Public origin"]
-    spa["{product}-app-worker<br/>SPA host"]
+flowchart LR
+  browser([Browser]) --> spa[SPA host]
+  spa --> gateway
+  subgraph private [Private: service bindings only]
+    gateway[API gateway] --> backend[Backend worker]
+    gateway --> auth[(Identity D1)]
+    backend --> data[(Product D1)]
   end
-  subgraph private["No public origin"]
-    gateway["api-gateway-worker<br/>Better Auth per realm, route groups, CSRF, rate limits"]
-    backend["{backend}-worker<br/>Hono + Zod + OpenAPI"]
-    store[("D1 / KV<br/>provisioned by name")]
-  end
-  browser -->|"HTTPS + host-only cookie"| spa
-  spa -->|"service binding, stamps X-Forwarded-Host"| gateway
-  gateway -->|"service binding + X-Gateway-Secret + X-User-Context"| backend
-  gateway --> store
-  backend --> store
 ```
+
+- **SPA host** (`<product>-app-worker`): the only public origin. Its cookie is host-only, and it stamps
+  `X-Forwarded-Host` on each call to the gateway.
+- **API gateway** (`api-gateway-worker`): Better Auth per realm, route groups, CSRF and rate limits.
+  Signs each backend call with `X-Gateway-Secret` and `X-User-Context`.
+- **Backend worker** (`<backend>-worker`): Hono, Zod and OpenAPI, with its own D1.
 
 ## Start a project from prequel
 
