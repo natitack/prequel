@@ -14,8 +14,14 @@ done
 . "$here/ai-env.sh"
 
 case "${1:-}" in
-  claude) exec "$here/../../node_modules/.bin/claude-agent-acp" ;;
-  opencode) exec opencode acp ;;
+  claude)
+    prequel_ai_apply claude
+    exec "$here/../../node_modules/.bin/claude-agent-acp"
+    ;;
+  opencode)
+    prequel_ai_apply opencode
+    exec opencode acp
+    ;;
   *)
     echo "usage: agent-acp.sh claude|opencode" >&2
     exit 2

@@ -45,6 +45,17 @@ describe('agent-acp.sh, which Zed starts for an agent thread', () => {
     expect(r.stdout).toContain('route=anthropic');
   });
 
+  it('starts a harness the stored file scopes on its own route, not the host key', () => {
+    const env = machine();
+    writeFileSync(
+      join(env.XDG_DATA_HOME, 'prequel', 'ai-key.env'),
+      'opencode:OPENROUTER_API_KEY=own\n'
+    );
+    const r = start(['opencode'], { ...env, ANTHROPIC_API_KEY: 'sk' });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout.trim()).toBe('args=acp route=openrouter or=own');
+  });
+
   it('treats an empty key as no key, as bash-env.sh does', () => {
     const r = start(['opencode'], { ...machine(), ANTHROPIC_API_KEY: '' });
     expect(r.stdout).toContain('route=openrouter');

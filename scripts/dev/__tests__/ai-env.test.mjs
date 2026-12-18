@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -26,13 +26,17 @@ function dataHome(stored) {
   return dir;
 }
 
-/** The AI variables a shell has after sourcing ai-env.sh with `env`; unset ones are absent. */
-function source(env) {
+/** The AI variables set after sourcing ai-env.sh and running `after`; unset ones are absent. */
+function source(env, after = ':') {
   const print = VARS.map((v) => `[ -n "\${${v}+x}" ] && printf '%s=%s\\n' ${v} "$${v}"`).join('; ');
-  const r = spawnSync('bash', ['--norc', '--noprofile', '-c', `. "${SCRIPT}"; ${print}; true`], {
-    encoding: 'utf8',
-    env: { PATH: process.env.PATH, HOME: '/nonexistent', ...env },
-  });
+  const r = spawnSync(
+    'bash',
+    ['--norc', '--noprofile', '-c', `. "${SCRIPT}"; ${after}; ${print}; true`],
+    {
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, HOME: '/nonexistent', ...env },
+    }
+  );
   expect(r.status, r.stderr).toBe(0);
   return Object.fromEntries(
     r.stdout
@@ -114,5 +118,162 @@ describe('ai-env.sh picks one route for Claude Code and OpenCode', () => {
     });
     expect(got.PREQUEL_AI_ROUTE).toBe('openrouter');
     expect(got.ANTHROPIC_AUTH_TOKEN).toBe('o');
+  });
+});
+
+describe('ai-env.sh gives one harness a route of its own', () => {
+  const apply = (harness) => `prequel_ai_apply ${harness}`;
+
+  it('sends OpenCode to its own OpenRouter key while Claude Code keeps the host Anthropic key', () => {
+    const env = {
+      XDG_DATA_HOME: dataHome('opencode:OPENROUTER_API_KEY=sk-or-own\n'),
+      ANTHROPIC_API_KEY: 'sk-ant-host',
+    };
+    expect(source(env)).toEqual({
+      PREQUEL_AI_ROUTE: 'anthropic',
+      ANTHROPIC_API_KEY: 'sk-ant-host',
+    });
+    expect(source(env, apply('claude'))).toEqual({
+      PREQUEL_AI_ROUTE: 'anthropic',
+      ANTHROPIC_API_KEY: 'sk-ant-host',
+    });
+    expect(source(env, apply('opencode'))).toEqual({
+      PREQUEL_AI_ROUTE: 'openrouter',
+      OPENROUTER_API_KEY: 'sk-or-own',
+    });
+  });
+
+  it('gives each harness its own key on the same provider', () => {
+    const env = {
+      XDG_DATA_HOME: dataHome('claude:ANTHROPIC_API_KEY=k1\nopencode:ANTHROPIC_API_KEY=k2\n'),
+    };
+    expect(source(env)).toEqual({});
+    expect(source(env, apply('claude'))).toEqual({
+      PREQUEL_AI_ROUTE: 'anthropic',
+      ANTHROPIC_API_KEY: 'k1',
+    });
+    expect(source(env, apply('opencode'))).toEqual({
+      PREQUEL_AI_ROUTE: 'anthropic',
+      ANTHROPIC_API_KEY: 'k2',
+    });
+  });
+
+  it("prefers a harness's own key to a host key", () => {
+    const env = {
+      XDG_DATA_HOME: dataHome('claude:ANTHROPIC_API_KEY=own\n'),
+      ANTHROPIC_API_KEY: 'host',
+      OPENROUTER_API_KEY: 'host-or',
+    };
+    expect(source(env, apply('claude'))).toEqual({
+      PREQUEL_AI_ROUTE: 'anthropic',
+      ANTHROPIC_API_KEY: 'own',
+    });
+  });
+
+  it("gives Claude Code OpenRouter's Anthropic endpoint, and OpenCode only the key", () => {
+    const env = {
+      XDG_DATA_HOME: dataHome('claude:OPENROUTER_API_KEY=o1\nopencode:OPENROUTER_API_KEY=o2\n'),
+      ANTHROPIC_API_KEY: 'host',
+    };
+    expect(source(env, apply('claude'))).toEqual({
+      PREQUEL_AI_ROUTE: 'openrouter',
+      ANTHROPIC_BASE_URL: 'https://openrouter.ai/api',
+      ANTHROPIC_AUTH_TOKEN: 'o1',
+      ANTHROPIC_API_KEY: '',
+      OPENROUTER_API_KEY: 'o1',
+    });
+    expect(source(env, apply('opencode'))).toEqual({
+      PREQUEL_AI_ROUTE: 'openrouter',
+      OPENROUTER_API_KEY: 'o2',
+    });
+  });
+
+  it('leaves one harness on its subscription login despite a key, and the other on the key', () => {
+    const env = {
+      XDG_DATA_HOME: dataHome('claude:PREQUEL_AI=off\n'),
+      ANTHROPIC_API_KEY: 'host',
+    };
+    expect(source(env, apply('claude'))).toEqual({});
+    expect(source(env, apply('opencode'))).toEqual({
+      PREQUEL_AI_ROUTE: 'anthropic',
+      ANTHROPIC_API_KEY: 'host',
+    });
+  });
+
+  it('obeys PREQUEL_AI_<HARNESS> when the file names none', () => {
+    const env = {
+      XDG_DATA_HOME: dataHome(),
+      PREQUEL_AI_OPENCODE: 'off',
+      ANTHROPIC_API_KEY: 'host',
+    };
+    expect(source(env, apply('opencode'))).toEqual({});
+    expect(source(env, apply('claude')).PREQUEL_AI_ROUTE).toBe('anthropic');
+  });
+
+  it('treats a harness with no entry of its own as the shell-wide route', () => {
+    const env = { XDG_DATA_HOME: dataHome('OPENROUTER_API_KEY=o\n') };
+    expect(source(env, apply('claude'))).toEqual(source(env));
+  });
+
+  it('ignores scoped lines for an unknown harness or variable', () => {
+    const env = {
+      XDG_DATA_HOME: dataHome(
+        'evil:ANTHROPIC_API_KEY=x\nclaude:PATH=/evil\nclaude:ANTHROPIC_AUTH_TOKEN=y\n'
+      ),
+    };
+    expect(source(env, apply('claude'))).toEqual({});
+  });
+
+  describe('in a shell', () => {
+    /** A machine whose `claude` and `opencode` print the route they were started with. */
+    function machine(stored) {
+      const dir = mkdtempSync(join(tmpdir(), 'ai-env-bin-'));
+      made.push(dir);
+      mkdirSync(join(dir, 'bin'));
+      for (const name of ['claude', 'opencode']) {
+        const fake = join(dir, 'bin', name);
+        writeFileSync(
+          fake,
+          `#!/usr/bin/env bash\necho "${name} args=$* route=\${PREQUEL_AI_ROUTE:-none} ant=\${ANTHROPIC_API_KEY:-} or=\${OPENROUTER_API_KEY:-}"\n`
+        );
+        chmodSync(fake, 0o755);
+      }
+      return {
+        PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
+        HOME: '/nonexistent',
+        XDG_DATA_HOME: dataHome(stored),
+      };
+    }
+    const shell = (script, env) =>
+      spawnSync('bash', ['--norc', '--noprofile', '-c', `. "${SCRIPT}"; ${script}`], {
+        encoding: 'utf8',
+        env,
+      });
+
+    it('starts each harness on its own route and passes its arguments through', () => {
+      const env = {
+        ...machine('opencode:OPENROUTER_API_KEY=o\n'),
+        ANTHROPIC_API_KEY: 'host',
+      };
+      const r = shell('opencode run hi; claude -p hi', env);
+      expect(r.stdout.trim().split('\n')).toEqual([
+        'opencode args=run hi route=openrouter ant= or=o',
+        'claude args=-p hi route=anthropic ant=host or=',
+      ]);
+    });
+
+    it('defines a wrapper only for a harness with a route of its own', () => {
+      const env = machine('opencode:OPENROUTER_API_KEY=o\n');
+      const r = shell('type -t claude; type -t opencode', env);
+      expect(r.stdout.trim().split('\n')).toEqual(['file', 'function']);
+    });
+
+    it('keeps the harness route out of the shell itself', () => {
+      const r = shell(
+        'opencode >/dev/null; echo "${OPENROUTER_API_KEY:-unset}"',
+        machine('opencode:OPENROUTER_API_KEY=o\n')
+      );
+      expect(r.stdout.trim()).toBe('unset');
+    });
   });
 });

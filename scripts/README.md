@@ -57,8 +57,8 @@ Every one of these is `pnpm run <script>` unless noted.
 | `deps-fresh.mjs`       | Stop `dev` early when the install lags pnpm-lock.yaml                       | (dev-start pre-flight)        |
 | `maintenance.mjs`      | A product's maintenance kill-switch in `CONTROL_KV`                         | `maintenance`                 |
 | `cf-login.sh`          | `wrangler login`, its callback on the published port                        | `cf:login`                    |
-| `ai-key.mjs`           | Store the agents' Anthropic or OpenRouter key on the data volume            | `ai:key`                      |
-| `ai-env.sh`            | Pick the agents' model route: a host key, else the stored one               | (sourced by every shell)      |
+| `ai-key.mjs`           | Store the agents' Anthropic or OpenRouter key, shared or per harness        | `ai:key`                      |
+| `ai-env.sh`            | Pick each agent's model route: a host key, else the stored one              | (sourced by every shell)      |
 | `agent-acp.sh`         | Start Claude Code's or OpenCode's ACP server for Zed, on that route         | (Zed's `agent_servers`)       |
 | `session-context.sh`   | Worktree/dev-slot/last-session state                                        | `bash dev/session-context.sh` |
 | `repo-protect.mjs`     | Apply `.github/rulesets/main.json` to the repository                        | `repo:protect`                |
