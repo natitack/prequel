@@ -203,6 +203,10 @@ export const CREDENTIAL_PATHS = [
   '~/.wrangler/**',
   '~/.config/.wrangler/**',
   '~/.ssh/id_*',
+  '~/.config/prequel/ai-key.env',
+  '~/.local/share/prequel/ai-key.env',
+  '~/.claude/.credentials.json',
+  '~/.local/share/opencode/auth.json',
 ];
 
 /** OpenCode's `permission` block: the last matching pattern wins, so the allows come last. */

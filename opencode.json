@@ -26,6 +26,10 @@
       "~/.wrangler/**": "deny",
       "~/.config/.wrangler/**": "deny",
       "~/.ssh/id_*": "deny",
+      "~/.config/prequel/ai-key.env": "deny",
+      "~/.local/share/prequel/ai-key.env": "deny",
+      "~/.claude/.credentials.json": "deny",
+      "~/.local/share/opencode/auth.json": "deny",
       "*.example": "allow",
       "**/*.example": "allow"
     },
@@ -44,6 +48,10 @@
       "~/.wrangler/**": "deny",
       "~/.config/.wrangler/**": "deny",
       "~/.ssh/id_*": "deny",
+      "~/.config/prequel/ai-key.env": "deny",
+      "~/.local/share/prequel/ai-key.env": "deny",
+      "~/.claude/.credentials.json": "deny",
+      "~/.local/share/opencode/auth.json": "deny",
       "*.example": "allow",
       "**/*.example": "allow"
     }
