@@ -399,9 +399,13 @@ describe('a magic-link reply never depends on who asked', () => {
   });
 
   it('answers without waiting for the send', async () => {
-    const pending = { send: () => new Promise(() => {}) } as unknown as SendEmail;
+    // Settled at the end: a send left pending keeps the test worker from shutting down.
+    let finish = () => {};
+    const sending = new Promise<void>((resolve) => (finish = resolve));
+    const pending = { send: () => sending } as unknown as SendEmail;
     const auth = createAuth(overlaid({ ENVIRONMENT: 'production', EMAIL: pending }), NOTES);
     expect((await magicLinkSend(auth, OWNER_EMAIL)).status).toBe(200);
+    finish();
   });
 });
 
