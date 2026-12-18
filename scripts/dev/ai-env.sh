@@ -2,9 +2,24 @@
 # OpenCode, a host key else the one `pnpm run ai:key` stored. A harness the file scopes to it takes
 # its own route through `prequel_ai_apply`. See docs/devcontainer.md#model-routes.
 
-# The host's keys, before a stored key or a route changes the environment.
-_PREQUEL_AI_HOST_ANTHROPIC="${ANTHROPIC_API_KEY:-}"
-_PREQUEL_AI_HOST_OPENROUTER="${OPENROUTER_API_KEY:-}"
+# The host's keys, taken once: a child shell's inherited route is no host key.
+if [ -z "${_PREQUEL_AI_HOST_TAKEN:-}" ]; then
+  export _PREQUEL_AI_HOST_ANTHROPIC="${ANTHROPIC_API_KEY:-}"
+  export _PREQUEL_AI_HOST_OPENROUTER="${OPENROUTER_API_KEY:-}"
+  export _PREQUEL_AI_HOST_TAKEN=1
+fi
+
+# Undoes a route a parent shell exported, so this shell takes the one the key file names now.
+_prequel_ai_reset() {
+  [ -n "${PREQUEL_AI_ROUTE:-}" ] || return 0
+  if [ "$PREQUEL_AI_ROUTE" = openrouter ]; then
+    unset ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN
+  fi
+  unset PREQUEL_AI_ROUTE ANTHROPIC_API_KEY OPENROUTER_API_KEY
+  [ -z "$_PREQUEL_AI_HOST_ANTHROPIC" ] || export ANTHROPIC_API_KEY="$_PREQUEL_AI_HOST_ANTHROPIC"
+  [ -z "$_PREQUEL_AI_HOST_OPENROUTER" ] || export OPENROUTER_API_KEY="$_PREQUEL_AI_HOST_OPENROUTER"
+  return 0
+}
 
 # A stored line is `name=value`, or `harness:name=value` for one harness; only the key variables
 # and a harness's `PREQUEL_AI` are read, into `_PREQUEL_AI_STORED_<scope>_<name>`.
@@ -13,7 +28,8 @@ _prequel_ai_load_stored() {
   if [ ! -r "$file" ]; then
     file="${XDG_DATA_HOME:-$HOME/.local/share}/prequel/ai-key.env"
   fi
-  local key value scope name
+  local key value scope name stale
+  for stale in "${!_PREQUEL_AI_STORED_@}"; do unset "$stale"; done
   [ -r "$file" ] || return 0
   while IFS='=' read -r key value; do
     [ -n "$value" ] || continue
@@ -121,11 +137,18 @@ prequel_ai_apply() {
   return 0
 }
 
+_prequel_ai_reset || true
 _prequel_ai_load_stored || true
 prequel_ai_apply || true
 
 # A variable cannot differ per program, so a harness with its own route starts through a function
-# that takes the route in a subshell.
+# that takes the route in a subshell; no shell inherits a function, so each defines its own.
+for _prequel_ai_fn in claude opencode; do
+  if declare -f "$_prequel_ai_fn" 2>/dev/null | grep -q prequel_ai_apply; then
+    unset -f "$_prequel_ai_fn"
+  fi
+done
+unset _prequel_ai_fn
 if _prequel_ai_has_own claude; then
   claude() { (
     prequel_ai_apply claude

@@ -12,23 +12,20 @@ _prequel_load_env() {
   esac
   unset _prequel_wt_root
 
-  if [ -n "${_PREQUEL_ENV_LOADED:-}" ]; then
-    return 0
+  if [ -z "${_PREQUEL_ENV_LOADED:-}" ]; then
+    # An empty credential reads as set, and wrangler calls it invalid.
+    local _name
+    for _name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID ANTHROPIC_API_KEY OPENROUTER_API_KEY; do
+      if [ -z "${!_name:-}" ]; then
+        unset "$_name"
+      fi
+    done
+    export _PREQUEL_ENV_LOADED=1
   fi
-
-  # An empty credential reads as set and wrangler calls it invalid, so it is unset before ai-env.sh.
-  local _name
-  for _name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID ANTHROPIC_API_KEY OPENROUTER_API_KEY; do
-    if [ -z "${!_name:-}" ]; then
-      unset "$_name"
-    fi
-  done
 
   local _ai_env
   _ai_env="$(dirname "${BASH_SOURCE[0]}")/../scripts/dev/ai-env.sh"
   [ -r "$_ai_env" ] && . "$_ai_env"
-
-  export _PREQUEL_ENV_LOADED=1
 }
 
 _prequel_load_env || true
