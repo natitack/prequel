@@ -4,6 +4,7 @@
  */
 
 import type { ErrorHandler } from 'hono';
+import { isTestSwitchEnvironment } from '@workers/shared';
 import type { Env, AppVariables } from './env.js';
 import { logger } from './logger.js';
 
@@ -62,7 +63,8 @@ export const gatewayErrorHandler: ErrorHandler<{
   return c.json(
     {
       error: 'Internal Server Error',
-      details: err.message,
+      // A message can quote SQL or a binding, so a deployed caller reads it only in the log.
+      ...(isTestSwitchEnvironment(c.env.ENVIRONMENT) ? { details: err.message } : {}),
       path: c.req.path,
       workerId: c.env.WORKER_ID,
     },

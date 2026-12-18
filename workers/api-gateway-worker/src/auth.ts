@@ -3,6 +3,7 @@
  * Every realm is single-owner: a session carries a user and nothing else.
  */
 
+import { waitUntil } from 'cloudflare:workers';
 import { betterAuth } from 'better-auth';
 import { magicLink, emailOTP } from 'better-auth/plugins';
 import { createAuthMiddleware, APIError } from 'better-auth/api';
@@ -27,12 +28,13 @@ import type { Env } from './env.js';
 import { RealmUnconfiguredError } from './errors.js';
 import {
   isSignInAuthorized,
+  isSignInAuthorizedNow,
   invalidateSignInVerdict,
   SILENT_DROP_PATHS,
   type SignInPolicyInput,
 } from './invitations/policy.js';
 import { markRedeemed, normalizeEmail } from './invitations/store.js';
-import { sendAuthEmail, escapeHtml, type EmailSender } from './email.js';
+import { sendAuthEmail, escapeHtml, isEmailConfigured, type EmailSender } from './email.js';
 import { seedBetterAuthAsyncStorage } from './better-auth-storage.js';
 import { logger } from './logger.js';
 
@@ -104,11 +106,18 @@ export function signInPolicyFor(instance: ResolvedAuthInstance): SignInPolicyInp
 /**
  * Installed on every instance: no product signs up openly. Fails closed on an empty owner list.
  */
-function createSignInPolicyGuard(policy: SignInPolicyInput) {
+function createSignInPolicyGuard(policy: SignInPolicyInput, sender: EmailSender) {
   return createAuthMiddleware(async (ctx) => {
     const body = ctx.body as Record<string, unknown> | undefined;
     const email = typeof body?.email === 'string' ? body.email : null;
     if (!email) return;
+
+    // Before the policy check: a refusal only an allowed address could reach would name it.
+    if (SILENT_DROP_PATHS.has(ctx.path) && !isEmailConfigured(sender)) {
+      throw new APIError('SERVICE_UNAVAILABLE', {
+        message: 'Email sign-in is not set up on this deployment',
+      });
+    }
     if (await isSignInAuthorized(policy, email)) return;
 
     // Invite-only sends pass, so the response cannot reveal membership; the sender drops the email.
@@ -116,6 +125,38 @@ function createSignInPolicyGuard(policy: SignInPolicyInput) {
 
     throw new APIError('FORBIDDEN', { message: 'Sign-in is not available on this origin' });
   });
+}
+
+/**
+ * Every Better Auth sign-in ends here, passkeys and earlier links too: neither names an email.
+ */
+function createSessionPolicyHook(policy: SignInPolicyInput) {
+  return async (session: { userId: string }): Promise<void> => {
+    const user = await policy.database
+      .prepare('SELECT email FROM "user" WHERE id = ?')
+      .bind(session.userId)
+      .first<{ email: string }>();
+    if (user && (await isSignInAuthorizedNow(policy, user.email))) return;
+    throw new APIError('FORBIDDEN', { message: 'Sign-in is not available on this origin' });
+  };
+}
+
+/**
+ * After the response, so neither timing nor a failure marks an allowed address. Logs only the
+ * error's code: its message can quote the address.
+ */
+function sendInBackground(
+  instance: ResolvedAuthInstance,
+  message: Omit<Parameters<typeof sendAuthEmail>[0], 'sender'>
+): void {
+  waitUntil(
+    sendAuthEmail({ sender: instance.email, ...message }).catch((err: unknown) => {
+      logger.error('auth_email_send_failed', 'A sign-in email could not be sent', undefined, {
+        realm: instance.realm,
+        code: String((err as { code?: unknown } | null)?.code ?? 'unknown'),
+      });
+    })
+  );
 }
 
 export interface ResolvedAuthInstance {
@@ -277,8 +318,7 @@ function buildAuthOptionsFrom(env: Env, instance: ResolvedAuthInstance) {
                 ) {
                   return;
                 }
-                await sendAuthEmail({
-                  sender: instance.email,
+                sendInBackground(instance, {
                   to: email,
                   subject: `Sign in to ${instance.appName}`,
                   html: `<a href="${escapeHtml(url)}">Click here to sign in</a>`,
@@ -299,8 +339,7 @@ function buildAuthOptionsFrom(env: Env, instance: ResolvedAuthInstance) {
                 ) {
                   return;
                 }
-                await sendAuthEmail({
-                  sender: instance.email,
+                sendInBackground(instance, {
                   to: email,
                   subject: `Your verification code: ${otp}`,
                   html: `<p>Your verification code is: <strong>${escapeHtml(otp)}</strong></p>`,
@@ -332,8 +371,11 @@ function buildAuthOptionsFrom(env: Env, instance: ResolvedAuthInstance) {
         ...(instance.cookieDomain ? { domain: instance.cookieDomain } : {}),
       },
     },
+    databaseHooks: {
+      session: { create: { before: createSessionPolicyHook(signInPolicyFor(instance)) } },
+    },
     hooks: {
-      before: createSignInPolicyGuard(signInPolicyFor(instance)),
+      before: createSignInPolicyGuard(signInPolicyFor(instance), instance.email),
       ...(instance.signInMode === 'invite-only'
         ? { after: createInviteRedeemAfterHook(instance) }
         : {}),

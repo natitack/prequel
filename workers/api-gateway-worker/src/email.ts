@@ -10,6 +10,12 @@ export interface EmailSender {
   replyTo?: string;
 }
 
+export function isEmailConfigured(
+  sender: EmailSender
+): sender is EmailSender & { binding: SendEmail; from: string } {
+  return sender.binding !== undefined && sender.from !== undefined;
+}
+
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -27,7 +33,7 @@ export async function sendAuthEmail(options: {
   text: string;
 }): Promise<string | undefined> {
   const { sender, to, subject, html, text } = options;
-  if (sender.binding === undefined || sender.from === undefined) {
+  if (!isEmailConfigured(sender)) {
     throw new Error(
       'email: no `send_email` binding and sender; see docs/deployment-guide.md#email'
     );

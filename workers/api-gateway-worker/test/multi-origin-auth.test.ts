@@ -14,7 +14,8 @@ import {
 } from '@workers/product-manifest';
 import { createAuth, buildAuthOptions, cookieNaming, resolveAuthInstance } from '../src/auth.js';
 import { productContext } from '../src/middleware/product.js';
-import { resetSignInVerdictCache } from '../src/invitations/policy.js';
+import { isSignInAuthorized, resetSignInVerdictCache } from '../src/invitations/policy.js';
+import { createInvitation, revokeInvitation } from '../src/invitations/store.js';
 import type { Env, AppVariables } from '../src/env.js';
 import { productFixture } from './fixtures.js';
 
@@ -356,6 +357,122 @@ describe('invite-only sign-in (notes)', () => {
     );
     // No session cookie gives a null session, and not the guard's 403.
     expect(res.status).not.toBe(403);
+  });
+});
+
+describe('a magic-link reply never depends on who asked', () => {
+  const STRANGER = 'intruder@example.com';
+
+  async function replies(requestEnv: Env) {
+    const out = [];
+    for (const email of [OWNER_EMAIL, STRANGER]) {
+      const res = await magicLinkSend(createAuth(requestEnv, NOTES), email);
+      out.push({ status: res.status, body: await res.text() });
+    }
+    return out;
+  }
+
+  it.each([
+    ['no binding', { EMAIL: undefined }],
+    ['no sender address', { EMAIL_FROM: undefined }],
+  ])('refuses everyone alike with %s', async (_label, missing) => {
+    const [owner, stranger] = await replies(overlaid({ ENVIRONMENT: 'production', ...missing }));
+    expect(owner.status).toBe(503);
+    expect(owner).toEqual(stranger);
+  });
+
+  it('answers alike when the send fails, and logs the failure without the address', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failing = {
+      send: () => Promise.reject(new Error(`cannot deliver to ${OWNER_EMAIL}`)),
+    } as unknown as SendEmail;
+    const [owner, stranger] = await replies(
+      overlaid({ ENVIRONMENT: 'production', EMAIL: failing })
+    );
+    expect(owner.status).toBe(200);
+    expect(owner).toEqual(stranger);
+    await vi.waitFor(() =>
+      expect(error.mock.calls.flat().join()).toContain('auth_email_send_failed')
+    );
+    expect(error.mock.calls.flat().join()).not.toContain(OWNER_EMAIL);
+    error.mockRestore();
+  });
+
+  it('answers without waiting for the send', async () => {
+    const pending = { send: () => new Promise(() => {}) } as unknown as SendEmail;
+    const auth = createAuth(overlaid({ ENVIRONMENT: 'production', EMAIL: pending }), NOTES);
+    expect((await magicLinkSend(auth, OWNER_EMAIL)).status).toBe(200);
+  });
+});
+
+describe('a revoked invitee cannot open a new session', () => {
+  const GUEST = 'revoked-guest@example.com';
+  const db = baseEnv.AUTH_DB_NOTES!;
+  const policy = {
+    realm: 'notes',
+    database: db,
+    owners: [OWNER_EMAIL],
+    mode: 'invite-only' as const,
+  };
+
+  async function inviteGuest(): Promise<string> {
+    const { row } = await createInvitation(db, {
+      email: GUEST,
+      invitedBy: OWNER_EMAIL,
+      ttlHours: 1,
+      now: new Date(),
+      id: crypto.randomUUID(),
+    });
+    return row.id;
+  }
+
+  async function verifySentLink(auth: ReturnType<typeof createAuth>): Promise<Response> {
+    const link = /href="([^"]*)"/.exec(sentEmails[0].html);
+    const url = new URL(link![1].replaceAll('&amp;', '&'));
+    url.searchParams.delete('callbackURL');
+    return auth.handler(new Request(url));
+  }
+
+  beforeEach(async () => {
+    await db.prepare('DELETE FROM sign_in_invitation').run();
+    await db.prepare('DELETE FROM session').run();
+    await db.prepare('DELETE FROM "user" WHERE email = ?').bind(GUEST).run();
+  });
+
+  it('refuses a magic link mailed before the revocation', async () => {
+    const id = await inviteGuest();
+    const auth = createAuth(prodEnv, NOTES);
+    await magicLinkSend(auth, GUEST);
+    await revokeInvitation(db, id, new Date());
+
+    const res = await verifySentLink(auth);
+    expect(res.status).toBe(403);
+    expect(res.headers.getSetCookie().join()).not.toContain('session_token=');
+    expect(await db.prepare('SELECT id FROM session').first()).toBeNull();
+  });
+
+  it('refuses the session a passkey asks for, even while another isolate caches the yes', async () => {
+    const id = await inviteGuest();
+    const auth = createAuth(prodEnv, NOTES);
+    await magicLinkSend(auth, GUEST);
+    expect((await verifySentLink(auth)).status).toBe(200);
+    const user = await db
+      .prepare('SELECT id FROM "user" WHERE email = ?')
+      .bind(GUEST)
+      .first<{ id: string }>();
+    await db.prepare('DELETE FROM session').run();
+
+    // The call `/passkey/verify-authentication` makes once the assertion verifies.
+    const { internalAdapter } = await auth.$context;
+    expect(await internalAdapter.createSession(user!.id)).toBeTruthy();
+
+    expect(await isSignInAuthorized(policy, GUEST)).toBe(true);
+    await revokeInvitation(db, id, new Date());
+    await db.prepare('DELETE FROM session').run();
+    expect(await isSignInAuthorized(policy, GUEST)).toBe(true);
+
+    await expect(internalAdapter.createSession(user!.id)).rejects.toThrow(/not available/);
+    expect(await db.prepare('SELECT id FROM session').first()).toBeNull();
   });
 });
 

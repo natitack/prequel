@@ -171,7 +171,12 @@ carrying an `email` must be for an owner (or, invite-only, an invitee). The mani
 only `allowlist` and `invite-only`, so there is no policy that skips it. An unset owner var resolves
 to `[]`, and the guard then refuses everyone: it fails closed, never open. An invite-only realm
 answers a magic-link send for a stranger exactly as it answers an owner, and sends nothing, so the
-response never reveals who is a member (`SILENT_DROP_PATHS`).
+response never reveals who is a member (`SILENT_DROP_PATHS`). The email leaves through `waitUntil`,
+and with no email configured every address gets the same 503.
+
+A passkey assertion and a magic-link verify carry no `email`, so that guard passes them. The
+`databaseHooks.session.create.before` hook is what stops a revoked invitee there. `session-mint.ts`
+writes its rows directly and skips the hook: only the owner bootstrap and test-login may use it.
 
 ### Better Auth's origin check is CSRF-gated on the `Cookie` header
 

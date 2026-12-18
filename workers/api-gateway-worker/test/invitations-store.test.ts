@@ -81,6 +81,18 @@ describe('createInvitation', () => {
     const second = await invite('a@example.com');
     expect(second.created).toBe(true);
     expect(second.row.id).not.toBe(first.row.id);
+
+    await revokeInvitation(db, first.row.id, later(1));
+    expect(await isEmailInvited(db, 'a@example.com', later(2))).toBe(true);
+  });
+
+  it('renews an expired, unused invitation rather than returning a dead one', async () => {
+    const first = await invite('a@example.com', { ttlHours: 1 });
+    const again = await invite('a@example.com', { ttlHours: 1, now: later(5) });
+    expect(again.created).toBe(false);
+    expect(again.row.id).toBe(first.row.id);
+    expect(again.row.expiresAt).toBe(later(6).toISOString());
+    expect(await isEmailInvited(db, 'a@example.com', later(5.5))).toBe(true);
   });
 
   it('derives expiry from the TTL', async () => {
@@ -114,6 +126,19 @@ describe('isEmailInvited — the acceptance rule', () => {
     await markRedeemed(db, 'a@example.com', 'user_1', NOW);
     await revokeInvitation(db, row.id, later(1));
     expect(await isEmailInvited(db, 'a@example.com', later(2))).toBe(false);
+  });
+
+  it('rejects an address once any of its invitations is revoked', async () => {
+    await invite('a@example.com');
+    await markRedeemed(db, 'a@example.com', 'user_1', NOW);
+    const second = await invite('a@example.com');
+    expect(second.created).toBe(true);
+    await invite('b@example.com');
+
+    const revoked = await revokeInvitation(db, second.row.id, later(1));
+    expect(revoked?.revokedAt).toBe(later(1).toISOString());
+    expect(await isEmailInvited(db, 'a@example.com', later(2))).toBe(false);
+    expect(await isEmailInvited(db, 'b@example.com', later(2))).toBe(true);
   });
 });
 
