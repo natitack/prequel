@@ -33,6 +33,9 @@ flowchart LR
   subgraph private [Private: service bindings only]
     gateway["API gateway<br/>identity D1"] --> backend["Backend worker<br/>product D1"]
   end
+  %% Invisible: keeps the last box clear of GitHub's zoom buttons.
+  private ~~~ spacer[" "]
+  style spacer fill:none,stroke:none
 ```
 
 - **SPA host** (`<product>-app-worker`): the only public origin. Its cookie is host-only, and it stamps
