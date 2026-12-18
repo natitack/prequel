@@ -33,7 +33,7 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: './wrangler.toml' },
       miniflare: {
-        kvNamespaces: ['PREFERENCES_KV', 'CONTROL_KV', 'RATE_LIMIT_KV'],
+        kvNamespaces: ['PREFERENCES_KV', 'CONTROL_KV'],
         // One auth D1 per realm (database-per-realm identity isolation).
         d1Databases: ['AUTH_DB_NOTES'],
         bindings: {

@@ -137,7 +137,10 @@ app.use('*', csrfProtection({ excludePaths: ['/auth/'] }));
 
 // Test-login is exempt: `test/` mints a session per case from one address.
 // Only where `isTestLoginEnabled` is false is test-login limited like other auth mutations.
-const authMutationLimiter = createRateLimiter((env: Env) => env.RATE_LIMIT_KV, { limit: 20 });
+const authMutationLimiter = createRateLimiter((env: Env) => env.RATE_LIMITER, {
+  name: 'auth',
+  limit: 20,
+});
 app.use('/auth/*', async (c, next) => {
   if (c.req.method === 'GET') return next();
   if (isTestLoginEnabled(c.env) && new URL(c.req.url).pathname.endsWith('/test-login')) {
@@ -148,7 +151,8 @@ app.use('/auth/*', async (c, next) => {
 });
 
 // Keyed by IP: the crash most worth capturing happens before sign-in.
-const clientErrorLimiter = createRateLimiter((env: Env) => env.RATE_LIMIT_KV, {
+const clientErrorLimiter = createRateLimiter((env: Env) => env.RATE_LIMITER, {
+  name: 'client-errors',
   limit: 30,
   keyGenerator: (c) => c.req.header('cf-connecting-ip') ?? 'anonymous',
 });
@@ -205,5 +209,6 @@ const routes = app
   .route('/debug', debugRoutes)
   .route('/health', healthRoutes);
 
+export { RateLimitCounter } from './rate-limit-counter.js';
 export default routes;
 export type AppType = typeof routes;

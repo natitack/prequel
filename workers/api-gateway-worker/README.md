@@ -54,7 +54,11 @@ Provisioned by name on first deploy, so `wrangler.toml` carries no ids:
 
 - `PREFERENCES_KV`: user preferences (`prefs:*`)
 - `CONTROL_KV`: control plane, `maintenance:*` and `flag:*`, written by `pnpm run maintenance`
-- `RATE_LIMIT_KV`: rate limits for auth mutations, client errors and published APIs
+
+## Durable Objects
+
+`RATE_LIMITER` binds `RateLimitCounter` (`src/rate-limit-counter.ts`): one object per limiter and
+caller, counting auth mutations, client errors and published APIs, and emptied when its window ends.
 
 ## Auth realm databases
 
@@ -163,6 +167,12 @@ exactly `staging` or `local` and `E2E_TEST_SECRET` is set; `debugAuth` from `@wo
 unset, `prod`, `Production`) leaves both off, matching product resolution, which reads an
 unrecognised `ENVIRONMENT` as production. The auth rate limiter exempts `/test-login` through the
 same `isTestLoginEnabled`, so the exemption cannot outlive the route.
+
+### Every rate limiter needs its own name, and fails open
+
+`createRateLimiter` counts under `<name>:<key>`, and most limiters key by IP, so two sharing a name
+share one budget: crash reports would use up a visitor's sign-in attempts. When the counter cannot
+be reached the request is allowed and `rate_limit_unavailable` is logged.
 
 ### Every realm gets the sign-in guard: no product signs up openly
 

@@ -43,7 +43,6 @@
     "@hono/zod-validator": "^0.9.1",
     "@scalar/hono-api-reference": "^0.12.30",
     "hono": "^4.13.16",
-    "hono-rate-limiter": "^0.5.4",
     "zod": "^4.6.7"
   }
 }

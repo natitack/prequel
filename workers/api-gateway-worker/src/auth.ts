@@ -414,8 +414,8 @@ function createInviteRedeemAfterHook(instance: ResolvedAuthInstance) {
 }
 
 /**
- * Creates the Better Auth instance for a product. Email is sent inline, because the singleton
- * cannot hold a per-request ExecutionContext.
+ * Creates the Better Auth instance for a product. It outlives a request, so it holds no
+ * ExecutionContext: email goes out through the module-level `waitUntil`.
  */
 export function createAuth(env: Env, product: ProductManifest) {
   return betterAuth(buildAuthOptions(env, product));

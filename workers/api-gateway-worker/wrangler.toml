@@ -38,8 +38,14 @@ binding = "PREFERENCES_KV"
 [[kv_namespaces]]
 binding = "CONTROL_KV"
 
-[[kv_namespaces]]
-binding = "RATE_LIMIT_KV"
+[[durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimitCounter"
+
+# Inherited by every environment. Append a tag to change a class; never edit a deployed one.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimitCounter"]
 
 [[d1_databases]]
 binding = "AUTH_DB_NOTES"
@@ -79,8 +85,9 @@ binding = "PREFERENCES_KV"
 [[env.staging.kv_namespaces]]
 binding = "CONTROL_KV"
 
-[[env.staging.kv_namespaces]]
-binding = "RATE_LIMIT_KV"
+[[env.staging.durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimitCounter"
 
 [[env.staging.d1_databases]]
 binding = "AUTH_DB_NOTES"
@@ -112,8 +119,9 @@ binding = "PREFERENCES_KV"
 [[env.production.kv_namespaces]]
 binding = "CONTROL_KV"
 
-[[env.production.kv_namespaces]]
-binding = "RATE_LIMIT_KV"
+[[env.production.durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimitCounter"
 
 [[env.production.d1_databases]]
 binding = "AUTH_DB_NOTES"

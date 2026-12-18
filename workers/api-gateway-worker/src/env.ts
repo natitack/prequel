@@ -8,6 +8,7 @@ import type {
   DebugAuthEnv,
   FlagReader,
 } from '@workers/shared';
+import type { RateLimitCounter } from './rate-limit-counter.js';
 
 export interface Env extends ServiceAuthEnv, DebugAuthEnv {
   NOTES_WORKER: Fetcher;
@@ -15,7 +16,7 @@ export interface Env extends ServiceAuthEnv, DebugAuthEnv {
   PREFERENCES_KV: KVNamespace;
   // Optional: the maintenance gate and flag reader fail open without it.
   CONTROL_KV?: KVNamespace;
-  RATE_LIMIT_KV: KVNamespace;
+  RATE_LIMITER: DurableObjectNamespace<RateLimitCounter>;
 
   // A realm binding is optional here: a missing one is a per-product 503, not a boot failure.
   AUTH_DB_NOTES?: D1Database;
