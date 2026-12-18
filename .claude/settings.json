@@ -107,7 +107,11 @@
       "Read(~/.git-credentials)",
       "Read(~/.wrangler/**)",
       "Read(~/.config/.wrangler/**)",
-      "Read(~/.ssh/id_*)"
+      "Read(~/.ssh/id_*)",
+      "Read(~/.config/prequel/ai-key.env)",
+      "Read(~/.local/share/prequel/ai-key.env)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.local/share/opencode/auth.json)"
     ]
   }
 }

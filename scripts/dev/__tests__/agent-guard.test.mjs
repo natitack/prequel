@@ -1,7 +1,9 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  CREDENTIAL_PATHS,
   claudePreToolUse,
   decide,
   fromClaude,
@@ -249,4 +251,18 @@ describe('openCodePermission', () => {
     expect(keys[0]).toBe('*');
     expect(keys.slice(-2)).toEqual(['*.example', '**/*.example']);
   });
+});
+
+describe('stored sign-ins', () => {
+  const settings = JSON.parse(
+    readFileSync(new URL('../../../.claude/settings.json', import.meta.url), 'utf8')
+  );
+
+  it.each(['~/.config/prequel/ai-key.env', '~/.claude/.credentials.json', ...CREDENTIAL_PATHS])(
+    'denies %s in both harnesses',
+    (path) => {
+      expect(settings.permissions.deny).toContain(`Read(${path})`);
+      expect(openCodePermission().read[path]).toBe('deny');
+    }
+  );
 });
