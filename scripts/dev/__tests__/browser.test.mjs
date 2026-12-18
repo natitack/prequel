@@ -87,9 +87,10 @@ describe('browser.sh', () => {
 });
 
 describe('the image', () => {
-  it('makes this executable script both $BROWSER and xdg-open', () => {
+  it('installs this executable script as both $BROWSER and xdg-open at a workspace-independent path', () => {
     const dockerfile = readFileSync(join(REPO, '.devcontainer', 'Dockerfile'), 'utf8');
-    const inContainer = '/workspaces/prequel/.devcontainer/browser.sh';
+    const inContainer = '/usr/local/bin/prequel-browser';
+    expect(dockerfile).toContain(`COPY --chmod=0755 browser.sh ${inContainer}`);
     expect(dockerfile).toContain(`ENV BROWSER=${inContainer}`);
     expect(dockerfile).toContain(`ln -s ${inContainer} /usr/local/bin/xdg-open`);
     expect(() => accessSync(SCRIPT, constants.X_OK)).not.toThrow();

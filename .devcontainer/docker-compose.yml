@@ -32,6 +32,7 @@ services:
       - cache:/home/node/.cache
       - claude:/home/node/.claude
       - gh:/home/node/.config/gh
+      - identity:/home/node/.config/prequel
       - wrangler:/home/node/.config/.wrangler
       - opencode-config:/home/node/.config/opencode
       - opencode-data:/home/node/.local/share/opencode
@@ -39,11 +40,20 @@ services:
       - history:/commandhistory
 
 volumes:
+  # Fixed names share sign-ins and caches across containers; unnamed volumes stay per-project.
   cache:
+    name: prequel-shared-cache
   claude:
+    name: prequel-shared-claude
   gh:
+    name: prequel-shared-gh
+  identity:
+    name: prequel-shared-identity
   wrangler:
+    name: prequel-shared-wrangler
   opencode-config:
+    name: prequel-shared-opencode-config
   opencode-data:
+    name: prequel-shared-opencode-data
   data:
   history:

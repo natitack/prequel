@@ -25,12 +25,11 @@ RUN corepack enable
 RUN npx --yes playwright install-deps chromium
 
 RUN mkdir -p /home/node/.cache /home/node/.claude /home/node/.config/gh /home/node/.config/opencode \
-       /home/node/.config/.wrangler /home/node/.local/bin /home/node/.local/share/opencode \
-       /home/node/.local/share/prequel/worktrees /commandhistory /workspaces \
+       /home/node/.config/prequel /home/node/.config/.wrangler /home/node/.local/bin \
+       /home/node/.local/share/opencode /home/node/.local/share/prequel/worktrees \
+       /commandhistory /workspaces \
     && chown -R node:node /home/node /commandhistory \
     && ln -s /home/node/.local/share/prequel/worktrees /workspaces/worktrees
-
-RUN git config --system --add safe.directory /workspaces/prequel
 
 RUN printf '\n# devcontainer: mirror $BASH_ENV into interactive shells\n[ -n "$BASH_ENV" ] && [ -r "$BASH_ENV" ] && . "$BASH_ENV"\n' >> /etc/bash.bashrc
 
@@ -38,8 +37,11 @@ RUN printf '\n# devcontainer: mirror $BASH_ENV into interactive shells\n[ -n "$B
 # for every process, including an editor's agent server, which reads no shell rc file.
 ENV PATH="/home/node/.local/bin:/home/node/.opencode/bin:${PATH}"
 
-ENV BROWSER=/workspaces/prequel/.devcontainer/browser.sh
-RUN ln -s /workspaces/prequel/.devcontainer/browser.sh /usr/local/bin/xdg-open
+COPY --chmod=0755 browser.sh /usr/local/bin/prequel-browser
+ENV BROWSER=/usr/local/bin/prequel-browser
+RUN ln -s /usr/local/bin/prequel-browser /usr/local/bin/xdg-open
+
+COPY --chmod=0755 agent-acp-wrapper.sh /usr/local/bin/prequel-agent-acp
 
 # Claude Code keeps .claude.json beside its credentials, on the volume, only when this is set.
 ENV CLAUDE_CONFIG_DIR=/home/node/.claude

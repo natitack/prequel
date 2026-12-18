@@ -2,7 +2,7 @@
 /**
  * `pnpm run ai:key [anthropic|openrouter|off] [--for claude|opencode|all]`: store a provider key
  * for Claude Code and OpenCode, taken at a hidden prompt (or from stdin when it is not a
- * terminal). It goes to ~/.local/share/prequel/ai-key.env, mode 600 on the data volume, which
+ * terminal). It goes to ~/.config/prequel/ai-key.env, mode 600 on the shared identity volume, which
  * scripts/dev/ai-env.sh reads in every new shell, so no host variable and no container rebuild are
  * needed. With `--for <harness>` the key serves that harness alone and beats a host key; `off`
  * puts a harness on its own login. A key exported on the host still beats an unscoped one.
@@ -26,6 +26,9 @@ const USAGE =
   'usage: pnpm run ai:key -- [anthropic|openrouter|off] [--for claude|opencode|all] | --remove [--for claude|opencode|all]';
 
 export const keyFile = (env) =>
+  join(env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'prequel', 'ai-key.env');
+
+export const legacyKeyFile = (env) =>
   join(env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'prequel', 'ai-key.env');
 
 /** `{ remove, scope, positional }`, scope being a harness or '' for all; null on bad arguments. */
@@ -69,6 +72,8 @@ export async function run(argv, deps) {
   const { env, ask, readSecret, log } = deps;
   const args = parse(argv);
   const file = keyFile(env);
+  const legacy = legacyKeyFile(env);
+  const currentLines = () => (existsSync(file) ? readLines(file) : readLines(legacy));
   if (!args || (args.remove && args.positional.length) || args.positional.length > 1) {
     log(USAGE);
     return 2;
@@ -76,13 +81,14 @@ export async function run(argv, deps) {
   const { scope } = args;
 
   if (args.remove) {
-    const had = readLines(file);
+    const had = currentLines();
     const kept = scope ? had.filter((line) => lineScope(line) !== scope) : [];
     if (kept.length === had.length) {
       log(`nothing to remove${scope ? ` for ${who(scope)}` : ''}: ${file}`);
       return 0;
     }
     store(file, kept);
+    if (legacy !== file) rmSync(legacy, { force: true });
     log(`✓ removed ${scope ? `${who(scope)} from ` : ''}${file}`);
     return 0;
   }
@@ -115,7 +121,8 @@ export async function run(argv, deps) {
   }
 
   // One entry per scope: a new key replaces that scope's, and leaves the other scopes alone.
-  store(file, [...readLines(file).filter((line) => lineScope(line) !== scope), entry]);
+  store(file, [...currentLines().filter((line) => lineScope(line) !== scope), entry]);
+  if (legacy !== file && existsSync(legacy)) rmSync(legacy, { force: true });
 
   log(`✓ wrote ${file}`);
   if (login) {

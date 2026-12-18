@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } fr
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { keyFile, run } from '../ai-key.mjs';
+import { keyFile, legacyKeyFile, run } from '../ai-key.mjs';
 
 const made = [];
 afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -11,7 +11,7 @@ afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })))
 function home() {
   const dir = mkdtempSync(join(tmpdir(), 'ai-key-'));
   made.push(dir);
-  return { XDG_DATA_HOME: dir };
+  return { XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'data') };
 }
 
 /** `run` against a fresh data home, answering the provider prompt and the key prompt. */
@@ -52,10 +52,22 @@ describe('pnpm run ai:key', () => {
 
   it('tightens a file that was readable by others when it replaces it', async () => {
     const env = home();
-    mkdirSync(join(env.XDG_DATA_HOME, 'prequel'));
+    mkdirSync(join(env.XDG_CONFIG_HOME, 'prequel'), { recursive: true });
     writeFileSync(keyFile(env), 'ANTHROPIC_API_KEY=old\n', { mode: 0o644 });
     await runWith(['anthropic'], { env, secret: 'sk-ant-new' });
     expect(statSync(keyFile(env)).mode & 0o777).toBe(0o600);
+  });
+
+  it('migrates a legacy key file from XDG_DATA_HOME when writing or removing', async () => {
+    const env = home();
+    mkdirSync(join(env.XDG_DATA_HOME, 'prequel'), { recursive: true });
+    writeFileSync(legacyKeyFile(env), 'claude:ANTHROPIC_API_KEY=old-c\n', { mode: 0o600 });
+    await runWith(['openrouter', '--for', 'opencode'], { env, secret: 'sk-or-new' });
+    expect(existsSync(legacyKeyFile(env))).toBe(false);
+    expect(readFileSync(keyFile(env), 'utf8').trim().split('\n').sort()).toEqual([
+      'claude:ANTHROPIC_API_KEY=old-c',
+      'opencode:OPENROUTER_API_KEY=sk-or-new',
+    ]);
   });
 
   it("warns about a key that does not look like the provider's, and stores it anyway", async () => {

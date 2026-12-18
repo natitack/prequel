@@ -41,9 +41,14 @@ if [ -r "$DOCKER_CONFIG_FILE" ] && command -v jq >/dev/null 2>&1; then
 fi
 
 # Zed copies no host git identity, and a rebuild wipes ~/.gitconfig, so it lives on a volume.
-IDENTITY="${XDG_DATA_HOME:-$HOME/.local/share}/prequel/gitconfig"
-if [ -r "$IDENTITY" ] && ! git config --global --get-all include.path 2>/dev/null | grep -qxF "$IDENTITY"; then
-  git config --global --add include.path "$IDENTITY" || true
+IDENTITY="${XDG_CONFIG_HOME:-$HOME/.config}/prequel/gitconfig"
+LEGACY_IDENTITY="${XDG_DATA_HOME:-$HOME/.local/share}/prequel/gitconfig"
+ACTIVE_IDENTITY="$IDENTITY"
+if [ ! -r "$ACTIVE_IDENTITY" ] && [ -r "$LEGACY_IDENTITY" ]; then
+  ACTIVE_IDENTITY="$LEGACY_IDENTITY"
+fi
+if [ -r "$ACTIVE_IDENTITY" ] && ! git config --global --get-all include.path 2>/dev/null | grep -qxF "$ACTIVE_IDENTITY"; then
+  git config --global --add include.path "$ACTIVE_IDENTITY" || true
 fi
 if [ -z "$(git config --global --includes user.email 2>/dev/null)" ]; then
   echo "git has no user.email, so a commit will be refused. Once per machine:"

@@ -80,8 +80,8 @@ despite a key. Claude Code's `/status` shows the base URL in use.
 
 `pnpm run ai:key` (`scripts/dev/ai-key.mjs`) asks for `anthropic` or `openrouter` (or takes it as
 `-- openrouter`), then the key at a hidden prompt, or from stdin when not a terminal. It
-writes `~/.local/share/prequel/ai-key.env` (mode 600, on the `data` volume), which survives a
-rebuild: every new terminal and Zed agent thread picks it up. `-- --remove` deletes it.
+writes `~/.config/prequel/ai-key.env` (mode 600, on the shared `identity` volume), which survives a
+rebuild and is shared across prequel-derived containers. `-- --remove` deletes it.
 
 **One route per harness.** `--for claude|opencode` gives a harness its own key, provider or login:
 
@@ -103,36 +103,35 @@ A host key passes through from the environment of whatever starts the container;
 unsets an empty one. A changed host key reaches the container only when it is recreated
 ([Rebuilding](#rebuilding)).
 
-Set a git identity once; it is kept on a volume:
+Set a git identity once per machine (shared `identity` volume):
 
 ```bash
-git config --file ~/.local/share/prequel/gitconfig user.name  "Your Name"
-git config --file ~/.local/share/prequel/gitconfig user.email "you@example.com"
+git config --file ~/.config/prequel/gitconfig user.name  "Your Name"
+git config --file ~/.config/prequel/gitconfig user.email "you@example.com"
 bash .devcontainer/post-start.sh
 ```
 
 ## What survives a rebuild
 
-A rebuild replaces the container and its home directory. Named volumes keep everything a sign-in
-writes:
+Named volumes survive container rebuilds:
 
-| Volume            | Mounted at                | Holds                                                                      |
-| ----------------- | ------------------------- | -------------------------------------------------------------------------- |
-| `claude`          | `~/.claude`               | Claude Code's login, settings and `.claude.json` (via `CLAUDE_CONFIG_DIR`) |
-| `gh`              | `~/.config/gh`            | The GitHub CLI token                                                       |
-| `wrangler`        | `~/.config/.wrangler`     | wrangler's OAuth login                                                     |
-| `opencode-config` | `~/.config/opencode`      | OpenCode's configuration                                                   |
-| `opencode-data`   | `~/.local/share/opencode` | OpenCode's auth and sessions                                               |
-| `data`            | `~/.local/share/prequel`  | Worktrees, their pnpm store, and the git identity file                     |
-| `cache`           | `~/.cache`                | corepack's pnpm, the Playwright browser, other caches                      |
-| `history`         | `/commandhistory`         | Shell history                                                              |
+| Volume            | Mounted at                | Scope   | Holds                                          |
+| ----------------- | ------------------------- | ------- | ---------------------------------------------- |
+| `claude`          | `~/.claude`               | Shared  | Claude Code login, settings and `.claude.json` |
+| `gh`              | `~/.config/gh`            | Shared  | GitHub CLI token                               |
+| `identity`        | `~/.config/prequel`       | Shared  | `ai-key.env` and `gitconfig`                   |
+| `wrangler`        | `~/.config/.wrangler`     | Shared  | wrangler OAuth login                           |
+| `opencode-config` | `~/.config/opencode`      | Shared  | OpenCode config                                |
+| `opencode-data`   | `~/.local/share/opencode` | Shared  | OpenCode auth and sessions                     |
+| `cache`           | `~/.cache`                | Shared  | corepack pnpm, Playwright Chromium, caches     |
+| `data`            | `~/.local/share/prequel`  | Project | Worktrees and their pnpm store                 |
+| `history`         | `/commandhistory`         | Project | Shell history                                  |
 
-The checkout, a bind mount, survives too, with its pnpm store (`.pnpm-store/`): pnpm hardlinks
-within one filesystem only.
+The checkout bind mount and its `.pnpm-store/` survive too (pnpm hardlinks within one filesystem).
 
-Volumes are named from the Compose project, `prequel`: rename `name:` in `docker-compose.yml` in a
-fork, or two projects share one set. `docker compose -f .devcontainer/docker-compose.yml down -v`
-deletes them, sign-ins included.
+Shared volumes use fixed `prequel-shared-*` names so sign-ins and caches span every prequel-derived
+container. Project volumes follow Compose's `name:`: rename it in a spawned project to isolate
+worktrees. `docker compose -f .devcontainer/docker-compose.yml down -v` deletes all attached volumes.
 
 ## Ports
 
