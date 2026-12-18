@@ -46,10 +46,10 @@ const readRows = (cache) =>
 
 /** Source the lib and run `script` in bash with XDG_CACHE_HOME=cache. */
 const lib = (script, cache, input) =>
-  spawnSync('bash', ['-c', `. "${LIB}"\n${script}`], {
+  spawnSync('bash', ['-c', `. "$LIB"\n${script}`], {
     encoding: 'utf8',
     input,
-    env: { ...process.env, XDG_CACHE_HOME: cache },
+    env: { ...process.env, XDG_CACHE_HOME: cache, LIB },
   });
 
 describe('scripts/lib/hook-stats.sh', () => {

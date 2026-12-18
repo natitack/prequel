@@ -113,8 +113,8 @@ function assertScriptSrcMatchesAnalyticsBindings(problems) {
     readWorkerConfig(worker);
 
     const usesAnalytics = readFileSync(tomlPath, 'utf8').includes('WEB_ANALYTICS_TOKEN');
-    const declared = (SCRIPT_SRC[product.id] ?? []).includes(
-      'https://static.cloudflareinsights.com'
+    const declared = (SCRIPT_SRC[product.id] ?? []).some(
+      (source) => source === 'https://static.cloudflareinsights.com'
     );
     if (usesAnalytics && !declared) {
       problems.push(

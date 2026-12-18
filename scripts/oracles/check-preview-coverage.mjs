@@ -77,9 +77,7 @@ function unaccountedEntries() {
   return Object.entries(map).flatMap(([subpath, target]) => {
     if (subpath in NOT_RENDERED) return [];
     // `exports` targets are package-relative; `BARRELS` are repo-relative. Compare in one frame.
-    const normalized = typeof target === 'string' ? target.replace(/^\.\//, './') : null;
-    if (normalized === null) return [{ subpath, target: String(target) }];
-    return barrels.has(normalized) ? [] : [{ subpath, target: normalized }];
+    return barrels.has(target) ? [] : [{ subpath, target: String(target) }];
   });
 }
 

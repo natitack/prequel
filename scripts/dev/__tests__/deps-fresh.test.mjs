@@ -41,13 +41,14 @@ describe('wt_is_dev_comm', () => {
     const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20000)']);
     try {
       await new Promise((r) => setTimeout(r, 200));
-      const r = spawnSync(
-        'bash',
-        ['-c', `. "${REPO}/scripts/lib/worktree.sh" && wt_is_dev_comm ${child.pid} && echo dev`],
-        {
-          encoding: 'utf8',
-        }
-      );
+      const r = spawnSync('bash', ['-c', '. "$LIB" && wt_is_dev_comm "$PID" && echo dev'], {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          LIB: `${REPO}/scripts/lib/worktree.sh`,
+          PID: String(child.pid),
+        },
+      });
       expect(r.stdout.trim()).toBe('dev');
     } finally {
       child.kill();

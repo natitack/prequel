@@ -119,28 +119,26 @@ const DELIMITERS: ReadonlyArray<{ open: string; type: 'strong' | 'em' | 'strike'
 const LINK_PART = new RegExp(`^(?:${LINK})$`);
 const AUTOLINK_PART = new RegExp(`^(?:${AUTOLINK})$`);
 
-const TRAILING_PUNCTUATION = /[.,;:!?'"*_~]+$/;
+const TRAILING_PUNCTUATION: ReadonlySet<string> = new Set('.,;:!?\'"*_~');
+
+function bareUrlEnd(url: string): number {
+  let unopened = url.split(')').length - url.split('(').length;
+  let end = url.length;
+  for (; end > 0; end--) {
+    const last = url[end - 1];
+    if (TRAILING_PUNCTUATION.has(last)) continue;
+    if (last !== ')' || unopened <= 0) break;
+    unopened--;
+  }
+  return end;
+}
 
 /** Hands trailing punctuation and an unopened `)` back to the text, as CommonMark does. */
 function autolinkTokens(part: string): Array<TextToken | LinkToken> {
   const angled = part.startsWith('<') && part.endsWith('>');
-  let url = angled ? part.slice(1, -1) : part;
-  let rest = '';
-  for (;;) {
-    const punctuation = TRAILING_PUNCTUATION.exec(url);
-    if (punctuation && !angled) {
-      rest = punctuation[0] + rest;
-      url = url.slice(0, -punctuation[0].length);
-      continue;
-    }
-    const unopened = url.split(')').length - url.split('(').length > 0;
-    if (url.endsWith(')') && unopened && !angled) {
-      rest = ')' + rest;
-      url = url.slice(0, -1);
-      continue;
-    }
-    break;
-  }
+  const end = angled ? part.length : bareUrlEnd(part);
+  const url = angled ? part.slice(1, -1) : part.slice(0, end);
+  const rest = part.slice(end);
   const href = safeHref(url);
   if (href === null) return [{ type: 'text', value: part }];
   const link: LinkToken = { type: 'link', text: url, href };

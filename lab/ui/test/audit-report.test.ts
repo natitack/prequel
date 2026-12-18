@@ -272,6 +272,13 @@ describe('summarizeAuditReport', () => {
     expect(md).toContain('- IconButton: tap — on \\| purpose');
   });
 
+  it('escapes a backslash, so one before a pipe cannot end the cell', () => {
+    const md = summarizeAuditReport(
+      report({ suppressions: [{ subject: 'X', check: 'tap', reason: 'a\\|b' }] })
+    );
+    expect(md).toContain('- X: tap — a\\\\\\|b');
+  });
+
   it('caps the table and points at the JSON for the rest', () => {
     const many: SubjectFailure = {
       name: 'Big',
