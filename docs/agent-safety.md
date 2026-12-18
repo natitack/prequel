@@ -29,8 +29,8 @@ The policy is one module, `scripts/dev/agent-guard.mjs`, and each harness calls 
 | Claude Code | A `PreToolUse` hook in `.claude/settings.json`, and `permissions.deny` for secrets           |
 | OpenCode    | The plugin at `.opencode/plugins/agent-guard.js`, plus `permission` rules in `opencode.json` |
 
-The `deny` rules are the harness's own and hold even if the hook fails to start. They also cover the
-stored sign-ins: `gh`, git, SSH, wrangler, both agents and `ai:key`. Change the guard and these configs by hand and review the diff like any other gate change:
+The `deny` rules are the harness's own and hold even if the hook fails to start. They cover the
+stored sign-ins too, `ai:key` included. Change the guard and these configs by hand and review the diff like any other gate change:
 an agent that can rewrite its own guard has none.
 
 ## What it is not
