@@ -9,7 +9,10 @@ _PREQUEL_AI_HOST_OPENROUTER="${OPENROUTER_API_KEY:-}"
 # A stored line is `name=value`, or `harness:name=value` for one harness; only the key variables
 # and a harness's `PREQUEL_AI` are read, into `_PREQUEL_AI_STORED_<scope>_<name>`.
 _prequel_ai_load_stored() {
-  local file="${XDG_DATA_HOME:-$HOME/.local/share}/prequel/ai-key.env"
+  local file="${XDG_CONFIG_HOME:-$HOME/.config}/prequel/ai-key.env"
+  if [ ! -r "$file" ]; then
+    file="${XDG_DATA_HOME:-$HOME/.local/share}/prequel/ai-key.env"
+  fi
   local key value scope name
   [ -r "$file" ] || return 0
   while IFS='=' read -r key value; do

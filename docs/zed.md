@@ -53,20 +53,22 @@ build can add them. Paste these once per machine into Zed's settings (`zed: open
 "agent_servers": {
   "Claude Code (prequel)": {
     "type": "custom",
-    "command": "bash",
-    "args": ["/workspaces/prequel/scripts/dev/agent-acp.sh", "claude"],
+    "command": "/usr/local/bin/prequel-agent-acp",
+    "args": ["claude"],
     "env": {}
   },
   "OpenCode (prequel)": {
     "type": "custom",
-    "command": "bash",
-    "args": ["/workspaces/prequel/scripts/dev/agent-acp.sh", "opencode"],
+    "command": "/usr/local/bin/prequel-agent-acp",
+    "args": ["opencode"],
     "env": {}
   }
 }
 ```
 
-The agent runs inside the container. `agent-acp.sh` applies a terminal's
+The agent runs in the container. `/usr/local/bin/prequel-agent-acp` finds the active workspace's
+`scripts/dev/agent-acp.sh`, so one host setting serves every prequel-derived repo. `agent-acp.sh`
+applies a terminal's
 [model route](devcontainer.md#model-routes), a host key or the one `pnpm run ai:key` stored, so a
 thread needs no key or `env`, then starts the pinned Claude adapter (`@agentclientprotocol/claude-agent-acp`,
 kept current by Dependabot) or `opencode acp`. With no route, `/login` in a Claude thread signs in

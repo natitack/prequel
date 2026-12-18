@@ -18,7 +18,10 @@ item() {
 
 # A harness has a route of its own key, else the shell-wide one; its own `off` leaves its login.
 ai_route() {
-  local file="${XDG_DATA_HOME:-$HOME/.local/share}/prequel/ai-key.env" env_name
+  local file="${XDG_CONFIG_HOME:-$HOME/.config}/prequel/ai-key.env" env_name
+  if [ ! -r "$file" ]; then
+    file="${XDG_DATA_HOME:-$HOME/.local/share}/prequel/ai-key.env"
+  fi
   env_name="PREQUEL_AI_$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
   if [ -r "$file" ]; then
     grep -qE "^$1:(ANTHROPIC|OPENROUTER)_API_KEY=." "$file" && return 0
