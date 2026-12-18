@@ -31,9 +31,7 @@ flowchart LR
   browser([Browser]) --> spa[SPA host]
   spa --> gateway
   subgraph private [Private: service bindings only]
-    gateway[API gateway] --> backend[Backend worker]
-    backend --> data[(Product D1)]
-    gateway --> auth[(Identity D1)]
+    gateway["API gateway<br/>identity D1"] --> backend["Backend worker<br/>product D1"]
   end
 ```
 
