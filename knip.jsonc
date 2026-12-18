@@ -43,7 +43,7 @@
     },
     // The step files are entry points: only the specs bddgen generates import them.
     "workers/notes-app-worker": {
-      "entry": ["e2e/steps/**/*.ts"],
+      "entry": ["e2e/steps/**/*.ts", "e2e/stack/steps/**/*.ts"],
     },
   },
 

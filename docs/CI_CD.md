@@ -30,8 +30,9 @@ The same commands you run locally, so a red job reproduces with the command it n
   workspace's coverage floor is in its vitest config, so a drop fails the job.
   `ci-test-split:check` proves every suite is claimed by exactly one entry.
 - **Secret scan:** gitleaks over the pull request's commits, with `.gitleaks.toml`.
-- **SPA E2E:** `pnpm run test:e2e:apps`, every worker's route-mocked Playwright suite in Chromium.
+- **SPA E2E:** `pnpm run test:e2e:apps`, every worker's route-mocked Playwright suite.
   A failure uploads the HTML reports.
+- **Full-stack E2E:** `test:e2e:stack`, unmocked, on `pnpm run dev`.
 - **Build:** `pnpm run build` and `bash scripts/oracles/check-bundle-size.sh`, which fails a worker
   bundle over Cloudflare's size limit.
 

@@ -162,6 +162,42 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  e2e-stack:
+    name: Full-stack E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node
+      - name: Build the workspaces
+        run: pnpm run build
+      - name: Install Chromium
+        run: pnpm --filter @workers/spa-e2e exec playwright install --with-deps chromium
+      - name: Start the local stack
+        run: |
+          mkdir -p .dev-logs
+          nohup pnpm run dev > .dev-logs/stack.log 2>&1 &
+          for _ in $(seq 90); do
+            if curl -fsS -m 5 http://notes.localhost:1910/api/health > /dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          tail -n 100 .dev-logs/stack.log
+          exit 1
+      - run: pnpm --filter notes-app-worker run test:e2e:stack
+      - name: Upload the logs and the Playwright report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: full-stack-e2e
+          path: |
+            .dev-logs/
+            workers/notes-app-worker/playwright-report/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
+
   build:
     name: Build · bundle size
     runs-on: ubuntu-latest
@@ -178,7 +214,7 @@ jobs:
   ci-success:
     name: CI Status Check
     if: ${{ always() }}
-    needs: [oracles, lint, typecheck, tests, gitleaks, e2e, build]
+    needs: [oracles, lint, typecheck, tests, gitleaks, e2e, e2e-stack, build]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
