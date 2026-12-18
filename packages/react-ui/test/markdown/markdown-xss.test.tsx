@@ -3,9 +3,12 @@
  * and survives as visible text.
  * The lint rule blocks innerHTML; `readFileSync` would fail `tsc` (no `@types/node` here).
  */
-import { describe, it, expect } from 'vitest';
+import { beforeAll, describe, it, expect } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import { MarkdownView } from '../../src/markdown/MarkdownView';
+
+// A cold KaTeX import on a busy machine outlasts `waitFor`'s one second, so it is paid for here.
+beforeAll(() => import('../../src/markdown/katex'));
 
 const DANGEROUS = 'script,img,iframe,object,embed,svg,link,style,form';
 
