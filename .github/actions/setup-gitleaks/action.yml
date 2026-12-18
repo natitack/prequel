@@ -4,7 +4,7 @@ description: >-
   has that version.
 
 # The version and the checksum move together, and with `.devcontainer/Dockerfile`'s pin, which the
-# pre-commit hook's copy comes from; scripts/__tests__/gitleaks-pin.test.mjs holds the two equal.
+# pre-commit hook's copy comes from; scripts/ci/__tests__/gitleaks.test.mjs holds the two equal.
 
 inputs:
   version:

@@ -26,18 +26,22 @@ starting blueprint.
 
 ## Architecture
 
-```text
-Browser ──HTTPS + host-only cookie──▶ <product>-app-worker   (SPA host; the only public origin)
-                                            │ service binding API_GATEWAY (stamps X-Forwarded-Host)
-                                            ▼
-                                      api-gateway-worker     (no public origin; Better Auth per realm,
-                                            │                 route-group gate, CSRF, rate limits)
-                                            │ service binding + X-Gateway-Secret + X-User-Context
-                                            ▼
-                                      <backend>-worker       (no public origin; Hono + Zod + OpenAPI)
-                                            │
-                                            ▼
-                                         D1 / KV             (provisioned by name; zero committed IDs)
+```mermaid
+flowchart TD
+  browser([Browser])
+  subgraph public["Public origin"]
+    spa["{product}-app-worker<br/>SPA host"]
+  end
+  subgraph private["No public origin"]
+    gateway["api-gateway-worker<br/>Better Auth per realm, route groups, CSRF, rate limits"]
+    backend["{backend}-worker<br/>Hono + Zod + OpenAPI"]
+    store[("D1 / KV<br/>provisioned by name")]
+  end
+  browser -->|"HTTPS + host-only cookie"| spa
+  spa -->|"service binding, stamps X-Forwarded-Host"| gateway
+  gateway -->|"service binding + X-Gateway-Secret + X-User-Context"| backend
+  gateway --> store
+  backend --> store
 ```
 
 ## Start a project from prequel
@@ -69,8 +73,8 @@ Pull future template improvements anytime with `git fetch prequel && git merge p
 ## Quick start
 
 1. **Open in the dev container.** Open the folder in [Zed](docs/zed.md) (**Open in Container**) or
-   VS Code (**Dev Containers: Reopen in Container**). Compose pulls the prebuilt GHCR image and
-   provisions dependencies, git hooks, Playwright Chromium, and OpenCode automatically
+   VS Code (**Dev Containers: Reopen in Container**). Compose pulls the prebuilt GHCR image
+   (amd64 and arm64) and provisions dependencies, git hooks, Playwright Chromium, and OpenCode automatically
    ([docs/devcontainer.md](docs/devcontainer.md)).
 
 2. **Sign in once per machine** ([details](docs/devcontainer.md#sign-in)). Auth and caches live on

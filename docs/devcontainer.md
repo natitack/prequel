@@ -1,15 +1,15 @@
 # Dev Container
 
 The container definition lives in [.devcontainer/](../.devcontainer/). Open the repository folder in
-**Zed** ([zed.md](./zed.md)) or in VS Code (**Dev Containers: Reopen in Container**). The container
-builds and provisions itself; what is left afterwards is two sign-ins.
+**Zed** ([zed.md](./zed.md)) or in VS Code (**Dev Containers: Reopen in Container**). It provisions
+itself; what is left is two sign-ins.
 
 ## On a Windows host
 
 Use Docker Desktop's WSL 2 backend and clone inside the distro (`~/src/prequel`), not onto `C:`,
-where the bind mount crosses 9p: installs crawl and watchers poll. Zed opens WSL folders
+where installs crawl and watchers poll. Zed opens WSL folders
 (**projects: open wsl**) but does not document **Open in Container** from one; VS Code's **WSL**,
-then **Reopen in Container**, works. A host key comes from the editor that creates the container.
+then **Reopen in Container**, works.
 
 ## What it installs
 
@@ -33,8 +33,7 @@ then **Reopen in Container**, works. A host key comes from the editor that creat
 is [container-start.sh](../.devcontainer/container-start.sh) in front of `sleep infinity`. On every
 start that script runs `post-create.sh` then `post-start.sh`, in the background, as `node`, under
 one lock: that provisions the container under Zed, which runs no lifecycle hooks. VS Code also runs
-both as lifecycle hooks, which wait on the same lock. `post-create.sh` leaves a `created` marker and
-exits early when it finds one; `post-start.sh` is idempotent.
+both as lifecycle hooks, which wait on the same lock.
 
 Provisioning state is in `~/.local/state/prequel/container/`:
 
@@ -130,7 +129,7 @@ Named volumes survive container rebuilds:
 The checkout bind mount and its `.pnpm-store/` survive too (pnpm hardlinks within one filesystem).
 
 Shared volumes use fixed `prequel-shared-*` names so sign-ins and caches span every prequel-derived
-container. Project volumes follow Compose's `name:`: rename it in a spawned project to isolate
+container: **never open an untrusted fork or pull request in one**, as it can use them all. Project volumes follow Compose's `name:`: rename it in a spawned project to isolate
 worktrees. `docker compose -f .devcontainer/docker-compose.yml down -v` deletes all attached volumes.
 
 ## Ports
@@ -149,6 +148,10 @@ VS Code also forwards any port a process opens; Zed forwards no other.
 them; `front-door.test.mjs` fails while any copy differs.
 
 ## Rebuilding
+
+The image (amd64 and arm64) is published weekly. A rebuild reuses the local copy: fetch a newer one
+with `docker compose -f .devcontainer/docker-compose.yml pull`. To run an edited `Dockerfile`,
+replace `image:` in that file with `build: .`.
 
 VS Code: **Dev Containers: Rebuild Container**. Zed has none: quit it, remove the container from a
 host terminal, and reopen the folder.

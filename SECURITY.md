@@ -116,7 +116,9 @@ disagree.
 
 Claude Code and OpenCode run behind a small deny-only guard that refuses secret reads, `--no-verify`,
 force pushes, pushes to `main` and destructive wrangler. It is a tripwire for a persuaded agent, not
-a sandbox: the agent runs as your user. [docs/agent-safety.md](docs/agent-safety.md) has the rules.
+a sandbox: the agent runs as your user. Every prequel-derived dev container also mounts the same
+sign-ins ([volumes](docs/devcontainer.md#what-survives-a-rebuild)), so never open an untrusted fork
+or pull request in one. [docs/agent-safety.md](docs/agent-safety.md) has the rules.
 
 ## Testing
 

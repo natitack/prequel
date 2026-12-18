@@ -5,11 +5,7 @@ name: prequel
 
 services:
   dev:
-    image: ghcr.io/natitack/prequel-dev:latest
-    pull_policy: missing
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/natitack/prequel-dev:latest # or `build: .`, never both: docs/devcontainer.md#rebuilding
 
     ports:
       - '127.0.0.1:1910:1910' # the front door: http://<product>.localhost:1910
