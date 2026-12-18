@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@workers/shared": "workspace:*",
-    "hono": "^4.13.16"
+    "hono": "^5.0.1"
   },
   "peerDependencies": {
     "vitest": "~5.1.2"
