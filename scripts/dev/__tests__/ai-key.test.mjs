@@ -100,3 +100,93 @@ describe('pnpm run ai:key', () => {
     expect(again.out).toMatch(/nothing to remove/);
   });
 });
+
+describe('pnpm run ai:key --for <harness>', () => {
+  const read = (env) => readFileSync(keyFile(env), 'utf8').trim().split('\n').sort();
+
+  it("stores one harness's key under its own name, readable only by its owner", async () => {
+    const r = await runWith(['--', 'openrouter', '--for', 'opencode'], { secret: 'sk-or-1' });
+    expect(r.code).toBe(0);
+    expect(read(r.env)).toEqual(['opencode:OPENROUTER_API_KEY=sk-or-1']);
+    expect(statSync(r.file).mode & 0o777).toBe(0o600);
+    expect(r.out).toMatch(/OpenCode uses OpenRouter/);
+    expect(r.out).not.toMatch(/Claude Code/);
+  });
+
+  it('accepts --for=<harness>, and --for all as the unscoped key', async () => {
+    const a = await runWith(['anthropic', '--for=claude'], { secret: 'sk-ant-1' });
+    expect(read(a.env)).toEqual(['claude:ANTHROPIC_API_KEY=sk-ant-1']);
+    const all = await runWith(['anthropic', '--for', 'all'], { secret: 'sk-ant-2' });
+    expect(read(all.env)).toEqual(['ANTHROPIC_API_KEY=sk-ant-2']);
+  });
+
+  it('keeps each scope apart: a new key replaces only its own scope', async () => {
+    const env = home();
+    await runWith(['anthropic'], { env, secret: 'sk-ant-all' });
+    await runWith(['anthropic', '--for', 'claude'], { env, secret: 'sk-ant-c1' });
+    await runWith(['openrouter', '--for', 'opencode'], { env, secret: 'sk-or-o1' });
+    await runWith(['anthropic', '--for', 'claude'], { env, secret: 'sk-ant-c2' });
+    await runWith(['openrouter'], { env, secret: 'sk-or-all' });
+    expect(read(env)).toEqual([
+      'OPENROUTER_API_KEY=sk-or-all',
+      'claude:ANTHROPIC_API_KEY=sk-ant-c2',
+      'opencode:OPENROUTER_API_KEY=sk-or-o1',
+    ]);
+  });
+
+  it('puts one harness on its subscription login with `off`, asking for no key', async () => {
+    const r = await runWith(['off', '--for', 'claude']);
+    expect(r.code).toBe(0);
+    expect(r.asked).toEqual([]);
+    expect(read(r.env)).toEqual(['claude:PREQUEL_AI=off']);
+    expect(r.out).toMatch(/Claude Code uses its own login/);
+  });
+
+  it('replaces a harness key with `off`, and `off` with a key', async () => {
+    const env = home();
+    await runWith(['anthropic', '--for', 'claude'], { env, secret: 'sk-ant-1' });
+    await runWith(['off', '--for', 'claude'], { env });
+    expect(read(env)).toEqual(['claude:PREQUEL_AI=off']);
+    await runWith(['anthropic', '--for', 'claude'], { env, secret: 'sk-ant-2' });
+    expect(read(env)).toEqual(['claude:ANTHROPIC_API_KEY=sk-ant-2']);
+  });
+
+  it.each([
+    [['off']],
+    [['off', '--for', 'all']],
+    [['anthropic', '--for', 'gemini']],
+    [['anthropic', '--for']],
+    [['--for', 'claude']],
+    [['anthropic', '--nope']],
+    [['--remove', 'anthropic', '--for', 'claude']],
+  ])('refuses the arguments %j with its usage', async (argv) => {
+    const r = await runWith(argv, { secret: 'sk-ant-1' });
+    expect(r.code).toBe(2);
+    expect(r.out).toMatch(/usage: pnpm run ai:key/);
+    expect(existsSync(r.file)).toBe(false);
+  });
+
+  it('--remove --for removes one harness and leaves the rest, then the file with the last one', async () => {
+    const env = home();
+    await runWith(['anthropic'], { env, secret: 'sk-ant-all' });
+    await runWith(['openrouter', '--for', 'opencode'], { env, secret: 'sk-or-1' });
+    const r = await runWith(['--remove', '--for', 'opencode'], { env });
+    expect(r.code).toBe(0);
+    expect(read(env)).toEqual(['ANTHROPIC_API_KEY=sk-ant-all']);
+    await runWith(['--remove', '--for', 'all'], { env });
+    expect(existsSync(keyFile(env))).toBe(false);
+  });
+
+  it('--remove --for says so when that harness has nothing stored', async () => {
+    const r = await runWith(['--remove', '--for', 'claude']);
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/nothing to remove/);
+  });
+
+  it('plain --remove deletes every scope', async () => {
+    const env = home();
+    await runWith(['anthropic', '--for', 'claude'], { env, secret: 'sk-ant-1' });
+    await runWith(['--remove'], { env });
+    expect(existsSync(keyFile(env))).toBe(false);
+  });
+});
