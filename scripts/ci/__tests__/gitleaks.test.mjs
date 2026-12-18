@@ -24,6 +24,7 @@ describe('the gitleaks pin', () => {
     expect(input('sha256')).toMatch(/^[0-9a-f]{64}$/);
     expect(arg('GITLEAKS_VERSION')).toBe(input('version'));
     expect(arg('GITLEAKS_SHA256')).toBe(input('sha256'));
+    expect(arg('GITLEAKS_SHA256_ARM64')).toMatch(/^[0-9a-f]{64}$/);
   });
 });
 

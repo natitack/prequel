@@ -14,9 +14,7 @@ have opted in, and Dependabot keeps the dependencies current.
 | `.github/workflows/nightly.yml`              | Daily                                      | The soft gates, into one issue labelled `nightly`                          |
 | `.github/workflows/main-red.yml`             | CI or Deploy finishing on `main`           | Keeps one issue open per workflow that is red on `main`                    |
 | `.github/workflows/actions-cache-gc.yml`     | Daily                                      | Prunes superseded Actions cache entries                                    |
-
-Composite actions in `.github/actions/` hold what several jobs share: Node from `.nvmrc`, the pnpm
-store, gitleaks.
+| `.github/workflows/devcontainer-image.yml`   | Its files changing on `main`, weekly       | Publishes the dev container image, in this repository only                 |
 
 ## What `ci.yml` checks
 
@@ -95,6 +93,5 @@ A Dependabot pull request that fails CI stays open; fix it on its branch or clos
 1. Open the failed job; the step's command is the one to run locally.
 2. An oracle failure prints its rule id and the fix. Its section in [oracles.md](./oracles.md)
    says why the rule exists.
-3. A test that passes locally but fails in CI is usually order or timing: run the workspace alone,
-   `pnpm --filter <workspace> run test`, and see
+3. A test that passes locally but fails in CI is usually order or timing: see
    [testing-conventions.md](./testing-conventions.md).

@@ -12,7 +12,7 @@ This page names each pin, why it is pinned the way it is, and how it moves.
 | TypeScript             | `@typescript/native` (`tsc` 7) and `typescript` as `@typescript/typescript6` in every workspace  | Dependabot, grouped                                              |
 | Claude Code            | `CLAUDE_CODE_VERSION` in `.devcontainer/Dockerfile` (`stable` by default); it updates itself     | Edit the build arg to hold a version                             |
 | OpenCode               | `OPENCODE_VERSION` in `.devcontainer/opencode-pin.sh`                                            | A person, after reading upstream's plugin and permission changes |
-| gitleaks               | `GITLEAKS_VERSION` and `GITLEAKS_SHA256` in `.devcontainer/Dockerfile`                           | A person, version and checksum together                          |
+| gitleaks               | `GITLEAKS_VERSION` and a `GITLEAKS_SHA256*` per architecture in `.devcontainer/Dockerfile`       | A person, version and checksums together                         |
 | Dev container features | `.devcontainer/devcontainer-lock.json` (by digest)                                               | Dependabot (devcontainers)                                       |
 | GitHub Actions         | Each `uses:` in `.github/workflows` and `.github/actions`                                        | Dependabot (github-actions)                                      |
 
