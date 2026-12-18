@@ -34,6 +34,7 @@ describe('pnpm run ai:key', () => {
     expect(readFileSync(r.file, 'utf8')).toBe('OPENROUTER_API_KEY=sk-or-v1-abc\n');
     expect(statSync(r.file).mode & 0o777).toBe(0o600);
     expect(r.out).toMatch(/OpenRouter in every new terminal/);
+    expect(r.out).toMatch(/This terminal keeps its old route: run `exec bash -l`/);
   });
 
   it('asks for the provider when none is given', async () => {

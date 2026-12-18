@@ -68,6 +68,8 @@ function store(file, lines) {
 
 const who = (scope) => (scope ? HARNESSES[scope] : 'Claude Code and OpenCode');
 
+const RELOAD = '  This terminal keeps its old route: run `exec bash -l`, or open a new one.';
+
 export async function run(argv, deps) {
   const { env, ask, readSecret, log } = deps;
   const args = parse(argv);
@@ -90,6 +92,7 @@ export async function run(argv, deps) {
     store(file, kept);
     if (legacy !== file) rmSync(legacy, { force: true });
     log(`✓ removed ${scope ? `${who(scope)} from ` : ''}${file}`);
+    log(RELOAD);
     return 0;
   }
 
@@ -140,6 +143,7 @@ export async function run(argv, deps) {
         '  unless the host exports ANTHROPIC_API_KEY or OPENROUTER_API_KEY, which wins.'
     );
   }
+  log(RELOAD);
   return 0;
 }
 

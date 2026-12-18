@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const SCRIPT = join(import.meta.dirname, '..', 'ai-env.sh');
+const BASH_ENV = join(import.meta.dirname, '..', '..', '..', '.devcontainer', 'bash-env.sh');
 const VARS = [
   'PREQUEL_AI_ROUTE',
   'ANTHROPIC_API_KEY',
@@ -277,6 +278,40 @@ describe('ai-env.sh gives one harness a route of its own', () => {
       const env = machine('opencode:OPENROUTER_API_KEY=o\n');
       const r = shell('type -t claude; type -t opencode', env);
       expect(r.stdout.trim().split('\n')).toEqual(['file', 'function']);
+    });
+
+    it('lets a child shell take the route the key file names now, not the one it inherits', () => {
+      // The parent loaded bash-env.sh: the child inherits _PREQUEL_ENV_LOADED but no function.
+      const env = { ...machine('OPENROUTER_API_KEY=sk-or\n'), _PREQUEL_ENV_LOADED: '1' };
+      const file = join(env.XDG_CONFIG_HOME, 'prequel', 'ai-key.env');
+      const r = shell(
+        `echo parent=$PREQUEL_AI_ROUTE; echo claude:PREQUEL_AI=off >>"${file}"; ` +
+          `bash --norc --noprofile -c '. "${BASH_ENV}"; type -t claude; claude; echo "base=\${ANTHROPIC_BASE_URL:-none}"'`,
+        env
+      );
+      expect(r.stdout.trim().split('\n')).toEqual([
+        'parent=openrouter',
+        'function',
+        'claude args= route=none ant= or=',
+        'base=https://openrouter.ai/api',
+      ]);
+    });
+
+    it('does not mistake an inherited OpenRouter route for a host key', () => {
+      const env = machine('OPENROUTER_API_KEY=sk-or\n');
+      const file = join(env.XDG_CONFIG_HOME, 'prequel', 'ai-key.env');
+      const r = shell(
+        `rm "${file}"; bash --norc --noprofile -c '. "${SCRIPT}"; ` +
+          `echo "route=\${PREQUEL_AI_ROUTE:-none} or=\${OPENROUTER_API_KEY:-none} base=\${ANTHROPIC_BASE_URL:-none}"'`,
+        env
+      );
+      expect(r.stdout.trim()).toBe('route=none or=none base=none');
+    });
+
+    it('keeps a host key through a child shell', () => {
+      const env = { ...machine(), ANTHROPIC_API_KEY: 'host' };
+      const r = shell(`bash --norc --noprofile -c '. "${SCRIPT}"; claude'`, env);
+      expect(r.stdout.trim()).toBe('claude args= route=anthropic ant=host or=');
     });
 
     it('keeps the harness route out of the shell itself', () => {

@@ -78,10 +78,10 @@ A key comes from the host first, else from the one `pnpm run ai:key` stored.
 `PREQUEL_AI=anthropic|openrouter|off` forces a route; `off` keeps a subscription login in charge
 despite a key. Claude Code's `/status` shows the base URL in use.
 
-`pnpm run ai:key` (`scripts/dev/ai-key.mjs`) asks for `anthropic` or `openrouter` (or takes it as
-`-- openrouter`), then the key at a hidden prompt, or from stdin when not a terminal. It
-writes `~/.config/prequel/ai-key.env` (mode 600, on the shared `identity` volume), which survives a
-rebuild and is shared across prequel-derived containers. `-- --remove` deletes it.
+`pnpm run ai:key` (`scripts/dev/ai-key.mjs`) takes `anthropic` or `openrouter`, then the key at a
+hidden prompt (or stdin), into `~/.config/prequel/ai-key.env` (mode 600, on the shared `identity`
+volume, so it survives a rebuild). `-- --remove` deletes it. A running terminal keeps its route;
+each new shell, `exec bash -l` or a child `bash` included, reads the file again.
 
 **One route per harness.** `--for claude|opencode` gives a harness its own key, provider or login:
 
