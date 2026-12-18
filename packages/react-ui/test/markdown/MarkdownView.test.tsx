@@ -1,6 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { beforeAll, describe, it, expect } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MarkdownView } from '../../src/markdown/MarkdownView';
+
+// A cold KaTeX import on a busy machine outlasts `waitFor`'s one second, so it is paid for here.
+beforeAll(() => import('../../src/markdown/katex'));
 
 describe('MarkdownView', () => {
   it('renders headings at the right level', () => {
