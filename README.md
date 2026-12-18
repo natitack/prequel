@@ -1,106 +1,162 @@
 # prequel
 
-A Cloudflare Workers starter where **a product is a manifest entry**, and where every convention is
-enforced by a check rather than a reviewer's memory.
+**Ship production Cloudflare Workers apps in minutes, not weeks.**
 
-One API gateway fronts the products. Each declares its auth realm, D1 identity store, cookie
-namespace, sign-in policy and route allow-list in
-[`@workers/product-manifest`](packages/product-manifest/), and the auth wiring, gateway routing,
-maintenance kill-switch, dev ports, deploy order and CI are derived from that declaration. The
-example product is **Notes**: an invite-only notes app with passkeys and magic links.
+`prequel` is a batteries-included, agent-ready full-stack monorepo template built for speed without
+cutting corners. Define a product once in [`@workers/product-manifest`](packages/product-manifest/)
+and everything else — zero-trust authentication, isolated D1 databases, passkeys, gateway routing,
+strict CSP, dev ports, and CI/CD — snaps into place automatically, guarded by 40+ executable checks.
+**Notes** (an invite-only notes app with passkeys and magic links) ships ready to run as your
+starting blueprint.
+
+## Why prequel?
+
+- **One manifest, zero config drift.** Adding a product is a single scaffold (`pnpm run gen:product`)
+  plus a wiring oracle (`check:product-wiring`) that names anything still missing.
+- **Zero-trust multi-product boundary.** Only SPA hosts are public; the API gateway and backend
+  workers run with `workers_dev = false` and `preview_urls = false`, reachable strictly over
+  service bindings with constant-time gateway tokens and per-realm Better Auth D1 stores
+  ([SECURITY.md](SECURITY.md)).
+- **40+ executable oracles.** Conventions are failing commands, not tribal knowledge — wiring,
+  migrations, workflow hardening, design tokens, coverage floors, doc links, and comment rules
+  ([docs/oracles.md](docs/oracles.md)).
+- **Agent-first dev container.** Prebuilt on GHCR (`ghcr.io/natitack/prequel-dev:latest`) for
+  [Zed](docs/zed.md) and VS Code with Claude Code, OpenCode, shared sign-in volumes, per-harness
+  API key routing, an MCP oracle server, and a safety guard.
+
+## Architecture
+
+```text
+Browser ──HTTPS + host-only cookie──▶ <product>-app-worker   (SPA host; the only public origin)
+                                            │ service binding API_GATEWAY (stamps X-Forwarded-Host)
+                                            ▼
+                                      api-gateway-worker     (no public origin; Better Auth per realm,
+                                            │                 route-group gate, CSRF, rate limits)
+                                            │ service binding + X-Gateway-Secret + X-User-Context
+                                            ▼
+                                      <backend>-worker       (no public origin; Hono + Zod + OpenAPI)
+                                            │
+                                            ▼
+                                         D1 / KV             (provisioned by name; zero committed IDs)
+```
+
+## Start a project from prequel
+
+### Option A — Use as a GitHub template (recommended for new projects & take-homes)
+
+```bash
+gh repo create my-app --template natitack/prequel --private --clone
+cd my-app
+pnpm run project:init -- --slug my-app --port-offset 10
+```
+
+`project:init` rebrands the package and dev container, shifts all three host-published ports so
+containers run side by side, and sets `PROJECT_PREFIX` to isolate your Cloudflare workers and D1
+databases on a shared account. Add `--interview` on short-lived repos to remove nightly cron and
+Dependabot workflows.
+
+### Option B — Shared-history clone (for long-lived repos tracking upstream updates)
+
+```bash
+git clone --origin prequel https://github.com/natitack/prequel.git my-app
+cd my-app
+gh repo create my-app --private --source=. --remote=origin --push
+pnpm run project:init -- --slug my-app --port-offset 20
+```
+
+Pull future template improvements anytime with `git fetch prequel && git merge prequel/main`.
 
 ## Quick start
 
-1. **Open it in a dev container.** Open the folder in [Zed](docs/zed.md) (**Open in Container**) or
-   VS Code (**Dev Containers: Reopen in Container**). The container installs Node, pnpm, the
-   dependencies, the git hooks, Playwright's browser, Claude Code and OpenCode by itself
+1. **Open in the dev container.** Open the folder in [Zed](docs/zed.md) (**Open in Container**) or
+   VS Code (**Dev Containers: Reopen in Container**). Compose pulls the prebuilt GHCR image and
+   provisions dependencies, git hooks, Playwright Chromium, and OpenCode automatically
    ([docs/devcontainer.md](docs/devcontainer.md)).
-2. **Sign in twice** ([details](docs/devcontainer.md#sign-in)):
+
+2. **Sign in once per machine** ([details](docs/devcontainer.md#sign-in)). Auth and caches live on
+   shared `prequel-shared-*` Docker volumes, so every project you spawn reuses them:
 
    ```bash
-   gh auth login          # GitHub, by device code
-   pnpm run cf:login      # Cloudflare, by its OAuth callback
-   pnpm run ai:key        # the agents' model: an Anthropic or OpenRouter key
+   gh auth login                                # GitHub CLI (device code)
+   pnpm run cf:login                            # Cloudflare (opt-in, for deploys)
+   pnpm run ai:key                              # Anthropic or OpenRouter key for agents
+   pnpm run ai:key -- openrouter --for opencode # optional: separate route per harness
    ```
 
-   Claude Code and OpenCode then reach their model with that key, in terminals and in Zed's agent
-   panel. An `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` exported on the host wins over it, and a
-   `claude` or `opencode` login serves when there is no key
-   ([model routes](docs/devcontainer.md#model-routes)).
+   Host `ANTHROPIC_API_KEY` / `OPENROUTER_API_KEY` variables and native `claude` / `opencode`
+   logins also work ([model routes](docs/devcontainer.md#model-routes)).
 
-3. **Run it:**
+3. **Start the local stack:**
 
    ```bash
    pnpm run dev
    ```
 
-4. **Sign in** at <http://notes.localhost:1910> as `owner@example.com`. Locally wrangler simulates
-   email: the dev console prints the path of a message file holding the magic link. Open
-   the link, then register a passkey.
+4. **Sign in** at <http://notes.localhost:1910> (or your shifted port) as `owner@example.com`.
+   Wrangler simulates email locally and logs the message file path containing the magic link; open
+   it and register a passkey.
 
-Local dev needs no Cloudflare account and no secrets manager: `pnpm run dev` generates each
-worker's secrets into its gitignored `.dev.vars`, and D1 and KV run in Miniflare.
+Local development requires no Cloudflare account or external secrets manager: `pnpm run dev`
+generates per-worker `.dev.vars` files and runs D1 and KV in Miniflare.
 
-## Deploy (opt-in)
+## Add a product & deploy
 
 ```bash
-pnpm run deploy        # every worker to <name>.<your-subdomain>.workers.dev
+pnpm run gen:product -- --id atlas --name "Atlas"   # scaffold manifest entry + SPA worker
+pnpm run deploy                                     # opt-in deploy to *.workers.dev
+pnpm run deploy:ci                                  # arm auto-deploy on push to main
 ```
 
-It uses your `wrangler login`, provisions D1 and KV by name (no ids are committed), applies the
-migrations, sets the secrets, deploys in dependency order and prints a single-use **owner bootstrap
-link**: open it, and register a passkey. No email service is needed. `pnpm run deploy:ci` then stores
-a Cloudflare token as GitHub secrets, so every push to `main` deploys.
-[docs/deployment-guide.md](docs/deployment-guide.md) is the whole account, magic-link email included.
+`pnpm run deploy` provisions missing D1 databases and KV namespaces by name (no resource IDs are
+committed), runs migrations, sets shared secrets, deploys workers in topological order, and prints
+a single-use **owner bootstrap link** so you can register a passkey without configuring email first.
+See [docs/adding-a-product.md](docs/adding-a-product.md) and
+[docs/deployment-guide.md](docs/deployment-guide.md).
 
 ## What's inside
 
-| Workspace                                               | What it is                                                                  |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [api-gateway-worker](workers/api-gateway-worker/)       | The auth boundary: Better Auth per realm, route-group gate, the only way in |
-| [notes-worker](workers/notes-worker/)                   | The notes API over D1, with OpenAPI at `/docs`                              |
-| [notes-app-worker](workers/notes-app-worker/)           | The Notes SPA (React) and its `/api` proxy                                  |
-| [@workers/product-manifest](packages/product-manifest/) | The manifest, the registry, and the `gen:product` scaffolder                |
-| [@workers/shared](packages/shared/)                     | Zod schemas, gateway-token auth, OpenAPI setup, env validation, logging     |
-| [@workers/spa-host](packages/spa-host/)                 | The SPA worker: `/api` proxy, SPA fallback, maintenance gate, CSP           |
-| [@workers/react-ui](packages/react-ui/)                 | Components on Base UI and the OKLCH theme engine                            |
-| [@workers/client-runtime](packages/client-runtime/)     | The Better Auth browser client, sign-in and passkey UI                      |
-| [@workers/client-config](packages/client-config/)       | The Vite and Vitest config every SPA shares                                 |
-| [@workers/spa-e2e](packages/spa-e2e/)                   | Playwright and Gherkin kit: CSP fixture, auth mocks, screenshots            |
-| [@workers/ui-inspector](packages/ui-inspector/)         | Dev-only alt-click from an element to its source                            |
-| [@lab/ui](lab/ui/)                                      | The design lab: every component live at <http://localhost:5198>             |
-| [scripts](scripts/)                                     | Oracles, generators, the dev stack and the deploy                           |
+| Workspace                                               | Role                                                                    |
+| ------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [api-gateway-worker](workers/api-gateway-worker/)       | Auth boundary: Better Auth per realm, route-group gate, CSRF & limits   |
+| [notes-worker](workers/notes-worker/)                   | Reference Hono + D1 API with OpenAPI (`/openapi.json`, `/docs`)         |
+| [notes-app-worker](workers/notes-app-worker/)           | Reference React 19 SPA and `/api` proxy                                 |
+| [@workers/product-manifest](packages/product-manifest/) | Declarative product registry, `PROJECT_PREFIX`, and `gen:product`       |
+| [@workers/shared](packages/shared/)                     | Zod schemas, gateway-token auth, OpenAPI helpers, env validator, logger |
+| [@workers/spa-host](packages/spa-host/)                 | Shared SPA worker: `/api` proxy, fallback, maintenance gate, strict CSP |
+| [@workers/react-ui](packages/react-ui/)                 | Base UI component library and OKLCH theme engine                        |
+| [@workers/client-runtime](packages/client-runtime/)     | Better Auth browser client, `<SignIn>`, and passkey management UI       |
+| [@workers/client-config](packages/client-config/)       | Shared Vite and Vitest configs for SPA workers                          |
+| [@workers/spa-e2e](packages/spa-e2e/)                   | Playwright + Gherkin (`playwright-bdd`) fixtures and screenshot harness |
+| [@workers/ui-inspector](packages/ui-inspector/)         | Dev-only Alt+click from DOM elements to source locations                |
+| [@lab/ui](lab/ui/)                                      | Live component design lab at <http://localhost:5198>                    |
+| [scripts](scripts/)                                     | Oracles, generators, `project:init`, dev stack, worktrees, and deploy   |
 
-## How changes are verified
+**Stack:** Hono · Zod · Better Auth · Cloudflare Workers / D1 / KV · React 19 · Vite · Tailwind 4 ·
+Vitest · Playwright (Gherkin) · Turborepo · pnpm · ESLint (type-aware) · Prettier · Knip · gitleaks.
 
-- **Executable oracles.** Every `*:check` script turns a convention into a failing command: wiring
-  derived from the manifest, docs that resolve, comments in the present tense, workflow hardening,
-  coverage floors. The pre-push hook runs the fast ones; CI runs them all
-  ([docs/oracles.md](docs/oracles.md)).
-- **TDD with coverage floors** in each workspace's vitest config
-  ([docs/testing-conventions.md](docs/testing-conventions.md)).
-- **CI** on GitHub-hosted runners, one required check, `CI Status Check`; Dependabot keeps
-  dependencies current ([docs/CI_CD.md](docs/CI_CD.md), [docs/versions.md](docs/versions.md)).
+## Verification & agent workflow
 
-## Working with agents
-
-[AGENTS.md](AGENTS.md) is the guidance every harness reads (`CLAUDE.md` imports it). Skills live in
-[.agents/skills](.agents/skills/), the repository's own MCP server exposes the oracles and tests, and
-a small guard refuses the moves an agent should never make
-([docs/agent-safety.md](docs/agent-safety.md)). Agents work in their own worktrees
-([docs/multi-agent-workflow.md](docs/multi-agent-workflow.md)).
+- **Oracles & CI:** Fast diff-gated oracles run on push; CI runs the full suite, coverage floors,
+  E2E, gitleaks, knip, and bundle-size checks under one required check, `CI Status Check`
+  ([docs/CI_CD.md](docs/CI_CD.md), [docs/testing-conventions.md](docs/testing-conventions.md),
+  [docs/versions.md](docs/versions.md)).
+- **AI agents:** [AGENTS.md](AGENTS.md) is the canonical rulebook (`CLAUDE.md` imports it). Reusable
+  skills live in [.agents/skills](.agents/skills/), the repo MCP server exposes oracles and tests,
+  a deny-only guard blocks unsafe commands ([docs/agent-safety.md](docs/agent-safety.md)), and
+  multi-agent sessions isolate in sibling worktrees
+  ([docs/multi-agent-workflow.md](docs/multi-agent-workflow.md)).
 
 ## Documentation
 
-[docs/README.md](docs/README.md) indexes everything. Start with [AGENTS.md](AGENTS.md) for the
-rules, [adding-a-product.md](docs/adding-a-product.md) for the next product, and
-[troubleshooting.md](docs/troubleshooting.md) when something breaks.
+Browse the full index in [docs/README.md](docs/README.md), start with [AGENTS.md](AGENTS.md) for
+conventions, or check [docs/troubleshooting.md](docs/troubleshooting.md) when something breaks.
 
-## Contributing
+## Contributing & security
 
-Open an issue first for anything larger than a fix
-([git-workflow-guide.md](docs/git-workflow-guide.md#issue-lifecycle)), work on a branch, and open a
-pull request that passes `CI Status Check`. Report a vulnerability privately: [SECURITY.md](SECURITY.md).
+Open an issue first for non-trivial changes
+([issue lifecycle](docs/git-workflow-guide.md#issue-lifecycle)), work on a feature branch, and open
+a pull request passing `CI Status Check`. Report security vulnerabilities privately via GitHub
+Security Advisories — see [SECURITY.md](SECURITY.md).
 
 ## License
 
