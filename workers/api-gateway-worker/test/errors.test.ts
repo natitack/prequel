@@ -44,24 +44,37 @@ describe('RealmUnconfiguredError', () => {
 });
 
 describe('gatewayErrorHandler', () => {
-  it('answers any other error with a 500 naming the path and worker', async () => {
+  async function boom(environment: string | undefined): Promise<unknown> {
     const app = new Hono<{ Bindings: Env; Variables: AppVariables }>();
     app.onError(gatewayErrorHandler);
     app.get('/boom', () => {
       throw new Error('kaboom');
     });
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const res = await app.request('/boom', {}, { WORKER_ID: 'api-gateway-worker' } as Env);
+    const bindings = { WORKER_ID: 'api-gateway-worker', ENVIRONMENT: environment } as Env;
+    const res = await app.request('/boom', {}, bindings);
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({
-      error: 'Internal Server Error',
-      details: 'kaboom',
-      path: '/boom',
-      workerId: 'api-gateway-worker',
-    });
-    expect(error).toHaveBeenCalled();
+    expect(error.mock.calls.flat().join()).toContain('kaboom');
     error.mockRestore();
+    return res.json();
+  }
+
+  const generic = {
+    error: 'Internal Server Error',
+    path: '/boom',
+    workerId: 'api-gateway-worker',
+  };
+
+  it.each(['local', 'staging'])('names the cause of any other error in %s', async (environment) => {
+    expect(await boom(environment)).toEqual({ ...generic, details: 'kaboom' });
   });
+
+  it.each(['production', undefined])(
+    'keeps the cause in the log when ENVIRONMENT is %s',
+    async (environment) => {
+      expect(await boom(environment)).toEqual(generic);
+    }
+  );
 
   it('renders a missing realm as its 503, logging the binding once per isolate', async () => {
     const app = new Hono<{ Bindings: Env; Variables: AppVariables }>();

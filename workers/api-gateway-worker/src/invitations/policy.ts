@@ -23,6 +23,31 @@ export function resetSignInVerdictCache(): void {
   verdicts.clear();
 }
 
+async function readVerdict(
+  policy: SignInPolicyInput,
+  email: string,
+  now: Date
+): Promise<{ allowed: boolean; fromStore: boolean }> {
+  const isOwner = policy.owners.includes(email);
+  if (policy.mode !== 'invite-only') return { allowed: isOwner, fromStore: false };
+  try {
+    // Not short-circuited by `isOwner`: owners and non-owners take one path, so timing is equal.
+    const invited = await isEmailInvited(policy.database, email, now);
+    return { allowed: isOwner || invited, fromStore: true };
+  } catch {
+    return { allowed: isOwner, fromStore: false };
+  }
+}
+
+/** Uncached, for session creation: a cached yes would outlive a revocation. */
+export async function isSignInAuthorizedNow(
+  policy: SignInPolicyInput,
+  rawEmail: string,
+  now: Date = new Date()
+): Promise<boolean> {
+  return (await readVerdict(policy, normalizeEmail(rawEmail), now)).allowed;
+}
+
 export async function isSignInAuthorized(
   policy: SignInPolicyInput,
   rawEmail: string,
@@ -31,23 +56,13 @@ export async function isSignInAuthorized(
   const email = normalizeEmail(rawEmail);
   if (!email) return false;
 
-  const isOwner = policy.owners.includes(email);
-
-  if (policy.mode !== 'invite-only') return isOwner;
-
   const key = `${policy.realm}:${email}`;
   const cached = verdicts.get(key);
   if (cached && cached.expiresAt > now.getTime()) return cached.allowed;
 
-  let invited: boolean;
-  try {
-    // Not short-circuited by `isOwner`: owners and non-owners take one path, so timing is equal.
-    invited = await isEmailInvited(policy.database, email, now);
-  } catch {
-    return isOwner;
-  }
+  const { allowed, fromStore } = await readVerdict(policy, email, now);
+  if (!fromStore) return allowed;
 
-  const allowed = isOwner || invited;
   if (verdicts.size >= MAX_CACHE_ENTRIES) verdicts.clear();
   verdicts.set(key, { allowed, expiresAt: now.getTime() + VERDICT_TTL_MS });
   return allowed;

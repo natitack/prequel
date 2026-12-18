@@ -10,7 +10,7 @@ path**.
 a file and logs its path, so a local magic link is read from the dev console. Bindings are not
 inherited by `[env.*]`, so a deployed gateway has no binding until you add one; the steps are in
 [deployment-guide.md](../../../docs/deployment-guide.md#email). Without a binding and a sender,
-`sendAuthEmail` throws, an invitation is still created and answers `emailed: false`, and the owner
+email sign-in answers 503 to everyone, an invitation is still created and answers `emailed: false`, and the owner
 signs in by passkey or the deploy's bootstrap link instead.
 
 ## How it is wired
@@ -51,6 +51,8 @@ real inbox proves delivery.
 
 - **Activity log** (dashboard): per-message status and raw source. The `messageId` from the send is
   the join key; the invitation route logs it as `invite_email_sent`.
+- **A failed sign-in send** answers 200 like any other and logs `auth_email_send_failed` with the
+  binding's `code`.
 - **Bounces and complaints** are available as Queue events. Nothing here consumes them.
 
 Errors thrown by the binding carry a string `.code`. The ones worth recognising:

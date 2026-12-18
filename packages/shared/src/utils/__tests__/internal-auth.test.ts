@@ -4,6 +4,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { timingSafeEqual, signGatewayRequest, validateGatewayRequest } from '../internal-auth.js';
+import { IDENTITY_SIGNATURE_HEADER } from '../identity-signing.js';
 import type { UserContext } from '../../types/auth.js';
 
 describe('timingSafeEqual', () => {
@@ -64,6 +65,15 @@ describe('signGatewayRequest', () => {
     const request = new Request('https://example.com/path');
     const signed = signGatewayRequest(request, 'secret', 'worker-1');
     expect(signed.headers.get('X-User-Context')).toBeNull();
+  });
+
+  it('should drop an inbound identity rather than sign it', () => {
+    const request = new Request('https://example.com/path', {
+      headers: { 'X-User-Context': 'forged', [IDENTITY_SIGNATURE_HEADER]: 'forged' },
+    });
+    const signed = signGatewayRequest(request, 'secret', 'worker-1');
+    expect(signed.headers.get('X-User-Context')).toBeNull();
+    expect(signed.headers.get(IDENTITY_SIGNATURE_HEADER)).toBeNull();
   });
 
   it('should preserve trace headers', () => {

@@ -60,7 +60,10 @@ export interface CreateInvitationInput {
   id: string;
 }
 
-/** Idempotent: re-inviting an outstanding address returns the live row, not a second one. */
+/**
+ * Idempotent: re-inviting an outstanding address returns its row, not a second one, and renews it
+ * once it has expired.
+ */
 export async function createInvitation(
   db: D1Database,
   input: CreateInvitationInput
@@ -74,10 +77,17 @@ export async function createInvitation(
     )
     .bind(email)
     .first<InvitationRow>();
-  if (existing) return { row: existing, created: false };
-
   const createdAt = input.now.toISOString();
   const expiresAt = new Date(input.now.getTime() + input.ttlHours * 3_600_000).toISOString();
+  if (existing) {
+    if (existing.expiresAt > createdAt) return { row: existing, created: false };
+    await db
+      .prepare(`UPDATE sign_in_invitation SET expiresAt = ?1 WHERE id = ?2`)
+      .bind(expiresAt, existing.id)
+      .run();
+    return { row: { ...existing, expiresAt }, created: false };
+  }
+
   await db
     .prepare(
       `INSERT INTO sign_in_invitation
@@ -110,7 +120,10 @@ export async function createInvitation(
   };
 }
 
-/** Revoke an invitation. Returns the updated row, or null if unknown/already revoked. */
+/**
+ * Revokes every invitation the row's address holds: an accepted one beside it would still admit
+ * them. One already revoked changes nothing. Returns the row, or null for an unknown id.
+ */
 export async function revokeInvitation(
   db: D1Database,
   id: string,
@@ -118,7 +131,11 @@ export async function revokeInvitation(
 ): Promise<InvitationRow | null> {
   const revokedAt = now.toISOString();
   await db
-    .prepare(`UPDATE sign_in_invitation SET revokedAt = ?1 WHERE id = ?2 AND revokedAt IS NULL`)
+    .prepare(
+      `UPDATE sign_in_invitation SET revokedAt = ?1
+        WHERE revokedAt IS NULL
+          AND email = (SELECT email FROM sign_in_invitation WHERE id = ?2 AND revokedAt IS NULL)`
+    )
     .bind(revokedAt, id)
     .run();
   return db

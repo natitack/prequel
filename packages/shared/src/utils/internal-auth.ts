@@ -28,8 +28,7 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return result === 0;
 }
 
-/** Sign a request with gateway token headers. Synchronous, with no body hashing or nonce. */
-// The body is not read, so binary uploads pass through untouched.
+/** Sign a request with gateway token headers. Synchronous: the body is neither read nor hashed. */
 export function signGatewayRequest(
   request: Request,
   gatewaySecret: string,
@@ -38,6 +37,9 @@ export function signGatewayRequest(
   identitySignature?: string
 ): Request {
   const headers = new Headers(request.headers);
+  // Signing vouches for these, so one the inbound request carried never passes through.
+  headers.delete('X-User-Context');
+  headers.delete(IDENTITY_SIGNATURE_HEADER);
   headers.set('X-Gateway-Secret', gatewaySecret);
   headers.set('X-Gateway-Worker-Id', workerId);
 

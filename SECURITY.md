@@ -73,7 +73,10 @@ or a magic link.
 naming an owner variable (`NOTES_OWNER_EMAILS`). The gateway installs the sign-in guard on every
 realm: an address that is neither an owner nor invited cannot sign in or register, and it gets the
 same answer as one that can, so the form does not reveal who has an account. An unset owner variable
-fails closed. The first owner signs in on a deployment through a single-use bootstrap link
+fails closed. With no email service every address is refused alike, and a send runs after the response,
+so neither an error nor its timing tells them apart. The policy is checked again, uncached, whenever
+Better Auth creates a session, so a revoked invitee's passkey or unused link opens nothing; revoking
+ends their sessions, with up to five minutes left on a cached cookie. The first owner signs in on a deployment through a single-use bootstrap link
 ([deployment-guide.md](docs/deployment-guide.md#first-sign-in)); only the token's SHA-256 is stored,
 and it is spent on use.
 
