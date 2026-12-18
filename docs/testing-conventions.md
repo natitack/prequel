@@ -150,10 +150,9 @@ so it degrades cleanly under node.
 
 An SPA worker's Playwright suite is Gherkin: scenarios in `e2e/features/*.feature`, their steps as
 decorated methods on `@Fixture` page objects in `e2e/steps/`, and `bddgen` (playwright-bdd)
-generating the specs Playwright runs into a gitignored `e2e/.features-gen/`. A suite is a
+generating the specs Playwright runs. A suite is a
 `playwright.config.ts` built with `defineSuiteConfig` from
-[`@workers/spa-e2e`](../packages/spa-e2e/README.md) and a `test:e2e` script; CI's route-mocked E2E
-job then runs it with no workflow edit.
+[`@workers/spa-e2e`](../packages/spa-e2e/README.md) and a `test:e2e` script, and CI runs it.
 
 A scenario reads as behaviour, what a reader does and sees, never a selector. Mocks go in a
 `Background:` `Given`, a loop over inputs is a `Scenario Outline`, and a scenario that does not apply
@@ -162,11 +161,13 @@ to a viewport is a tag the project's `grep` reads (`@responsive`, `@narrow`, `@w
 ([its rules](./oracles.md#bdd-end-to-end)); writing or debugging a scenario is the
 `playwright-e2e-tests` skill.
 
-The notes app ships the kit's route-mocked screenshot harness, which captures every surface at each
-viewport and theme with no backend:
+One journey runs unmocked on `pnpm run dev`, for what only joined workers can break
+([notes-app-worker](../workers/notes-app-worker/README.md#two-playwright-suites)).
+
+Route-mocked screenshots:
 
 ```bash
-pnpm exec playwright install --with-deps chromium   # first time only
+pnpm exec playwright install --with-deps chromium
 pnpm --filter notes-app-worker run screenshots
 ```
 

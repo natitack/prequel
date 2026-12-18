@@ -20,6 +20,7 @@
     "screenshots": "node e2e/screenshot.mjs",
     "preview:built": "vite build && node ../../scripts/dev/dev-worker.mjs",
     "test:e2e": "bddgen && playwright test",
+    "test:e2e:stack": "bddgen -c playwright.stack.config.ts && playwright test -c playwright.stack.config.ts",
     "test:e2e:ui": "bddgen && playwright test --ui"
   },
   "dependencies": {

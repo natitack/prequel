@@ -38,6 +38,7 @@ file whose path the dev console prints.
 pnpm --filter notes-app-worker run dev           # worker + Vite together
 pnpm --filter notes-app-worker run test          # the proxy suite, then the React suite
 pnpm --filter notes-app-worker run test:react    # the React suite alone (happy-dom)
+pnpm --filter notes-app-worker run test:e2e:stack # the unmocked journey; the stack must be up
 pnpm --filter notes-app-worker run screenshots   # route-mocked screenshots; Vite must be running
 ```
 
@@ -73,9 +74,9 @@ platform serves before the worker runs. Both come from `@workers/spa-host`'s con
 `vitest.config.react.ts` holds the React suite's floors; raise them as the app grows, never lower
 them to land a change.
 
-### No Playwright suite yet
+### Two Playwright suites
 
-`e2e/screenshot.mjs` is a route-mocked screenshot harness that mocks only `/api/auth/**`. A Gherkin
-suite is a `test:e2e` script and a `playwright.config.ts` over
-[`@workers/spa-e2e`](../../packages/spa-e2e/README.md)
+`test:e2e` mocks every route over the built app. `test:e2e:stack` mocks nothing and needs
+`pnpm run dev` up; on dev slot N, set `NOTES_STACK_URL=http://notes.sN.localhost:1910`. It reads the
+sign-in link from the email file the gateway's log names, and deletes only the note it made
 ([testing-conventions.md](../../docs/testing-conventions.md#e2e-tests-playwright)).
