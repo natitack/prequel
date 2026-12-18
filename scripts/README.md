@@ -57,6 +57,7 @@ Every one of these is `pnpm run <script>` unless noted.
 | `deps-fresh.mjs`       | Stop `dev` early when the install lags pnpm-lock.yaml                       | (dev-start pre-flight)        |
 | `maintenance.mjs`      | A product's maintenance kill-switch in `CONTROL_KV`                         | `maintenance`                 |
 | `cf-login.sh`          | `wrangler login`, its callback on the published port                        | `cf:login`                    |
+| `project-init.mjs`     | Rebrand a spawned repo's Compose name, host ports, and Cloudflare prefixes  | `project:init`                |
 | `ai-key.mjs`           | Store the agents' Anthropic or OpenRouter key, shared or per harness        | `ai:key`                      |
 | `ai-env.sh`            | Pick each agent's model route: a host key, else the stored one              | (sourced by every shell)      |
 | `agent-acp.sh`         | Start Claude Code's or OpenCode's ACP server for Zed, on that route         | (Zed's `agent_servers`)       |
