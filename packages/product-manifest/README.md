@@ -172,10 +172,9 @@ address someone typed refuses. Wrangler worker names are not in it: they live
 in each `wrangler.toml`, and `config/product-topology.json` is the join that
 carries them.
 
-`src/account.ts` holds `WORKERS_DEV_SUBDOMAIN`, the account's workers.dev
-subdomain (a placeholder until the first deploy writes the real one), and
-`workersDevApex(name)`, which every workers.dev apex is built from, the
-scaffolder's included.
+`src/account.ts` holds `WORKERS_DEV_SUBDOMAIN`, `PROJECT_PREFIX` (empty in prequel; set to a
+slug in a spawned project so workers and D1 databases do not collide on one account),
+`prefixedResourceName(name)` and `workersDevApex(name)`.
 
 ## Realms — the identity-isolation boundary
 

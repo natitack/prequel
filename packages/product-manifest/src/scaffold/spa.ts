@@ -59,7 +59,7 @@ ENVIRONMENT = "local"
 
 [[services]]
 binding = "API_GATEWAY"
-service = "api-gateway-worker"
+service = "${spec.gatewayServiceName}"
 
 [assets]
 binding = "ASSETS"
@@ -82,7 +82,7 @@ ENVIRONMENT = "production"
 
 [[env.production.services]]
 binding = "API_GATEWAY"
-service = "api-gateway-worker"
+service = "${spec.gatewayServiceName}"
 
 [env.production.assets]
 binding = "ASSETS"
@@ -102,7 +102,7 @@ ENVIRONMENT = "staging"
 
 [[env.staging.services]]
 binding = "API_GATEWAY"
-service = "api-gateway-worker-staging"
+service = "${spec.stagingGatewayServiceName}"
 
 [env.staging.assets]
 binding = "ASSETS"

@@ -1,4 +1,4 @@
-import { WORKERS_DEV_SUBDOMAIN } from '../account.js';
+import { PROJECT_PREFIX, WORKERS_DEV_SUBDOMAIN, prefixedResourceName } from '../account.js';
 import { ROUTE_GROUPS, type SignInPolicy, type ThemeStorage } from '../schema.js';
 import type { PortTriple } from './ports.js';
 
@@ -23,6 +23,7 @@ export interface ScaffoldInput {
   stagingZone?: string;
   ownerVar?: string;
   accountSubdomain?: string;
+  projectPrefix?: string;
   ports: PortTriple;
 }
 
@@ -33,6 +34,8 @@ export interface ProductSpec {
   workerDir: string;
   workerName: string;
   stagingWorkerName: string;
+  gatewayServiceName: string;
+  stagingGatewayServiceName: string;
   mode: ScaffoldMode;
   host: ScaffoldHost;
   isWorkersDev: boolean;
@@ -123,13 +126,21 @@ export function deriveProductSpec(input: ScaffoldInput): ProductSpec {
     ? undefined
     : (input.stagingZone ?? deriveStagingZone(zone as string));
 
+  const prefix = input.projectPrefix ?? PROJECT_PREFIX;
+  const workerName = prefixedResourceName(`${id}-app`, prefix);
+  const stagingWorkerName = prefixedResourceName(`${id}-app-staging`, prefix);
+  const gatewayServiceName = prefixedResourceName('api-gateway-worker', prefix);
+  const stagingGatewayServiceName = prefixedResourceName('api-gateway-worker-staging', prefix);
+
   return {
     id,
     name,
     camel: toCamel(id),
     workerDir: `${id}-app-worker`,
-    workerName: `${id}-app`,
-    stagingWorkerName: `${id}-app-staging`,
+    workerName,
+    stagingWorkerName,
+    gatewayServiceName,
+    stagingGatewayServiceName,
     mode,
     host,
     isWorkersDev,
@@ -141,10 +152,10 @@ export function deriveProductSpec(input: ScaffoldInput): ProductSpec {
     authDbBinding: `AUTH_DB_${id.toUpperCase().replace(/-/g, '_')}`,
     ports,
     stagingApex: isWorkersDev
-      ? `https://${id}-app-staging.${account}.workers.dev`
+      ? `https://${stagingWorkerName}.${account}.workers.dev`
       : `https://${stagingZone as string}`,
     productionApex: isWorkersDev
-      ? `https://${id}-app.${account}.workers.dev`
+      ? `https://${workerName}.${account}.workers.dev`
       : `https://${zone as string}`,
     // workers.dev is on the Public Suffix List, so a shared-domain cookie would leak.
     cookieStrategy: isWorkersDev ? 'host-only' : 'shared-domain',

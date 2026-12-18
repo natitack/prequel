@@ -4,9 +4,11 @@ import {
   APP_HEALTH_PATH,
   ENV_NAMES,
   PRODUCTS,
+  PROJECT_PREFIX,
   WORKERS_DEV_SUBDOMAIN,
   assertDistinctSurfaces,
   ownedZones,
+  prefixedResourceName,
   publicSurfaces,
   workersDevApex,
   type ProductManifest,
@@ -73,10 +75,28 @@ describe('assertDistinctSurfaces', () => {
   });
 });
 
+describe('prefixedResourceName', () => {
+  it('returns the bare name when the prefix is empty, and prefixes with a single hyphen otherwise', () => {
+    expect(PROJECT_PREFIX).toBe('');
+    expect(prefixedResourceName('notes-app', '')).toBe('notes-app');
+    expect(prefixedResourceName('notes-app', 'acme')).toBe('acme-notes-app');
+    expect(prefixedResourceName('notes-app', 'acme-')).toBe('acme-notes-app');
+  });
+
+  it('rejects a prefix that is not a lowercase slug', () => {
+    expect(() => prefixedResourceName('notes-app', 'Acme')).toThrow(/lowercase slug/);
+    expect(() => prefixedResourceName('notes-app', '123')).toThrow(/lowercase slug/);
+    expect(() => prefixedResourceName('notes-app', 'bad_slug')).toThrow(/lowercase slug/);
+  });
+});
+
 describe('workersDevApex', () => {
   it("builds a worker's origin on the account's workers.dev subdomain", () => {
     expect(workersDevApex('notes-app')).toBe(
       `https://notes-app.${WORKERS_DEV_SUBDOMAIN}.workers.dev`
+    );
+    expect(workersDevApex('notes-app', 'acme')).toBe(
+      `https://acme-notes-app.${WORKERS_DEV_SUBDOMAIN}.workers.dev`
     );
   });
 });

@@ -29,6 +29,17 @@ describe('d1DatabaseName / d1DatabasesToCreate', () => {
     ]);
     expect(new Set(d1DatabasesToCreate('atlas')).size).toBe(D1_ENVS.length);
   });
+
+  it('prefixes every environment database name when a project prefix is set', () => {
+    expect(d1DatabasesToCreate('atlas', 'acme')).toEqual([
+      'acme-auth-atlas-db-dev',
+      'acme-auth-atlas-db-staging',
+      'acme-auth-atlas-db',
+    ]);
+    expect(d1Block('atlas', 'AUTH_DB_ATLAS', 'production', { prefix: 'acme' })).toContain(
+      'database_name = "acme-auth-atlas-db"'
+    );
+  });
 });
 
 describe('d1Header', () => {

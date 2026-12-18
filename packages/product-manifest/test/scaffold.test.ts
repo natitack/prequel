@@ -409,6 +409,26 @@ describe('renderSpaWorker', () => {
     expect(new URL(devSpec.stagingApex).host.split('.')[0]).toBe(devSpec.stagingWorkerName);
   });
 
+  it('prefixes worker names, gateway bindings and workers.dev apexes with projectPrefix', () => {
+    const prefixed = spec({ host: 'workers-dev', projectPrefix: 'acme' });
+    expect(prefixed).toMatchObject({
+      workerDir: 'atlas-app-worker',
+      workerName: 'acme-atlas-app',
+      stagingWorkerName: 'acme-atlas-app-staging',
+      gatewayServiceName: 'acme-api-gateway-worker',
+      stagingGatewayServiceName: 'acme-api-gateway-worker-staging',
+      productionApex: workersDevApex('atlas-app', 'acme'),
+      stagingApex: workersDevApex('atlas-app-staging', 'acme'),
+    });
+    const toml = renderSpaWorker(prefixed).get(
+      `workers/${prefixed.workerDir}/wrangler.toml`
+    ) as string;
+    expect(toml).toContain('name = "acme-atlas-app"');
+    expect(toml).toContain('name = "acme-atlas-app-staging"');
+    expect(toml).toContain('service = "acme-api-gateway-worker"');
+    expect(toml).toContain('service = "acme-api-gateway-worker-staging"');
+  });
+
   it('derives the LoginForm descriptor from the access mode', () => {
     const form = get('src/components/LoginForm.tsx');
     expect(form).toContain("realm: 'atlas'");

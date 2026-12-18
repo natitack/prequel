@@ -1,9 +1,19 @@
-/**
- * The Cloudflare account's workers.dev subdomain, which every deployed apex is built from.
- * `pnpm run deploy` writes the real value here on its first run; until then nothing is deployed.
- */
+/** The account's workers.dev subdomain; `pnpm run deploy` writes the real value on first run. */
 export const WORKERS_DEV_SUBDOMAIN = 'your-subdomain';
 
-/** The workers.dev origin a worker named `name` answers on. */
-export const workersDevApex = (name: string): string =>
-  `https://${name}.${WORKERS_DEV_SUBDOMAIN}.workers.dev`;
+/** Optional Cloudflare resource prefix, set in spawned projects so deployments do not collide. */
+export const PROJECT_PREFIX = '';
+
+const PREFIX_SLUG = /^[a-z][a-z0-9-]*$/;
+
+export const prefixedResourceName = (name: string, prefix: string = PROJECT_PREFIX): string => {
+  if (prefix === '') return name;
+  const slug = prefix.replace(/-+$/, '');
+  if (!PREFIX_SLUG.test(slug)) {
+    throw new Error(`project prefix "${prefix}" must be a lowercase slug (/^[a-z][a-z0-9-]*$/)`);
+  }
+  return `${slug}-${name}`;
+};
+
+export const workersDevApex = (name: string, prefix: string = PROJECT_PREFIX): string =>
+  `https://${prefixedResourceName(name, prefix)}.${WORKERS_DEV_SUBDOMAIN}.workers.dev`;
