@@ -161,6 +161,20 @@ describe('W3: free text is never substituted into a script body', () => {
     ]);
   });
 
+  it('reads an input name literally, whatever regex characters it holds', () => {
+    const on = [
+      'on:',
+      '  workflow_dispatch:',
+      '    inputs:',
+      '      a.b:',
+      '        type: string',
+      '      c\\:',
+      '        type: string',
+    ].join('\n');
+    const text = workflow({ on, steps: '      - run: echo "${{ inputs.a.b }} ${{ inputs.axb }}"' });
+    expect(interpolatedFreeText(text).map((h) => h.expression)).toEqual(['inputs.a.b']);
+  });
+
   it('reports event text an outsider writes', () => {
     const text = workflow({
       steps: [

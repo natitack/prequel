@@ -6,7 +6,7 @@
  * new one is reset without an edit here.
  */
 
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -14,7 +14,7 @@ import { readAllWorkerConfigs } from '../lib/wrangler-scan.mjs';
 
 function resolveRepoRoot(): string {
   try {
-    return execSync('git rev-parse --show-toplevel', { encoding: 'utf-8' }).trim();
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf-8' }).trim();
   } catch {
     return process.cwd();
   }
@@ -119,11 +119,19 @@ Options:
   };
 }
 
-function exec(command: string, options: { verbose: boolean; dryRun: boolean }): string {
+/** Runs `argv` with no shell, so a key or table name is never read as shell syntax. */
+function exec(
+  argv: readonly [string, ...string[]],
+  options: { verbose: boolean; dryRun: boolean },
+  cwd = ROOT
+): string {
+  const [file, ...args] = argv;
+  const command = argv.join(' ');
   if (options.verbose) console.log(`   $ ${command}`);
   if (options.dryRun) return '[dry-run]';
   try {
-    return execSync(command, {
+    return execFileSync(file, args, {
+      cwd,
       encoding: 'utf-8',
       maxBuffer: 50 * 1024 * 1024,
       stdio: options.verbose ? 'inherit' : 'pipe',
@@ -151,13 +159,13 @@ async function confirmAction(message: string, options: Options): Promise<boolean
 function preflightChecks(options: Options): void {
   console.log('\n   Preflight checks...');
   try {
-    execSync('npx wrangler --version', { encoding: 'utf-8', stdio: 'pipe' });
+    execFileSync('npx', ['wrangler', '--version'], { encoding: 'utf-8', stdio: 'pipe' });
   } catch {
     throw new Error('wrangler is not available. Run: pnpm install');
   }
   if (options.staging && !options.dryRun) {
     try {
-      execSync('npx wrangler whoami', { encoding: 'utf-8', stdio: 'pipe' });
+      execFileSync('npx', ['wrangler', 'whoami'], { encoding: 'utf-8', stdio: 'pipe' });
     } catch {
       throw new Error('Not authenticated with Cloudflare. Run: npx wrangler login');
     }
@@ -185,14 +193,15 @@ function resetLocalEnvironment(options: Options): void {
   }
 
   // The stamps went with `.wrangler/state`, so this migrates every database from scratch.
-  const migrateCmd = 'node scripts/db/migrate-local.mjs';
+  const migrate = ['node', 'scripts/db/migrate-local.mjs'] as const;
+  const migrateCmd = migrate.join(' ');
   if (options.dryRun) {
     console.log(`      [dry-run] Would run: ${migrateCmd}`);
     return;
   }
   try {
-    exec(migrateCmd, { ...options, verbose: true });
-    exec(`${migrateCmd} --verify`, { verbose: true, dryRun: false });
+    exec(migrate, { ...options, verbose: true });
+    exec([...migrate, '--verify'], { verbose: true, dryRun: false });
   } catch {
     // The state is already gone, so a failure leaves empty databases rather than reset ones.
     console.error(`      ❌ Migration failed: ${migrateCmd}`);
@@ -202,8 +211,10 @@ function resetLocalEnvironment(options: Options): void {
   console.log('\n   ✨ Local environment reset complete!');
 }
 
+const REMOTE_STAGING = ['--remote', '--env', 'staging'] as const;
+
 function clearKv(binding: string, config: string, options: Options): void {
-  const target = `--binding ${binding} --env staging --config ${config} --remote`;
+  const target = ['--binding', binding, '--config', config, ...REMOTE_STAGING];
   if (options.dryRun) {
     console.log(`      [dry-run] Would clear ${binding}`);
     return;
@@ -211,7 +222,7 @@ function clearKv(binding: string, config: string, options: Options): void {
   let keys: Array<{ name: string }>;
   try {
     keys = JSON.parse(
-      execSync(`npx wrangler kv key list ${target}`, {
+      execFileSync('npx', ['wrangler', 'kv', 'key', 'list', ...target], {
         encoding: 'utf-8',
         maxBuffer: 50 * 1024 * 1024,
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -225,7 +236,7 @@ function clearKv(binding: string, config: string, options: Options): void {
   }
   for (const key of keys) {
     try {
-      execSync(`npx wrangler kv key delete ${JSON.stringify(key.name)} ${target}`, {
+      execFileSync('npx', ['wrangler', 'kv', 'key', 'delete', key.name, ...target], {
         stdio: 'pipe',
       });
     } catch {
@@ -239,8 +250,9 @@ function clearKv(binding: string, config: string, options: Options): void {
 function stagingTables(config: DatabaseConfig): string[] {
   const query =
     "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'";
-  const out = execSync(
-    `npx wrangler d1 execute ${config.staging} --remote --env staging --json --command "${query}"`,
+  const out = execFileSync(
+    'npx',
+    ['wrangler', 'd1', 'execute', config.staging, ...REMOTE_STAGING, '--json', '--command', query],
     { cwd: join(ROOT, config.workerPath), encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }
   );
   const [first] = JSON.parse(out) as Array<{ results: Array<{ name: string }> }>;
@@ -252,17 +264,19 @@ function resetDatabase(name: string, config: DatabaseConfig, options: Options): 
     console.log(`      [dry-run] Would drop ${name}'s tables and re-apply its migrations`);
     return;
   }
-  const d1 = `cd ${config.workerPath} && npx wrangler d1 execute ${config.staging} --remote --env staging`;
+  const cwd = join(ROOT, config.workerPath);
+  const d1 = ['npx', 'wrangler', 'd1', 'execute', config.staging, ...REMOTE_STAGING] as const;
   try {
     if (config.dropScript) {
-      exec(`${d1} --file=${join(ROOT, config.dropScript)}`, options);
+      exec([...d1, `--file=${join(ROOT, config.dropScript)}`], options, cwd);
     } else {
       const drops = stagingTables(config).map((t) => `DROP TABLE IF EXISTS "${t}";`);
-      if (drops.length > 0) exec(`${d1} --command ${JSON.stringify(drops.join(' '))}`, options);
+      if (drops.length > 0) exec([...d1, '--command', drops.join(' ')], options, cwd);
     }
     exec(
-      `cd ${config.workerPath} && npx wrangler d1 migrations apply ${config.staging} --remote --env staging`,
-      options
+      ['npx', 'wrangler', 'd1', 'migrations', 'apply', config.staging, ...REMOTE_STAGING],
+      options,
+      cwd
     );
     console.log(`      ✅ ${name}: reset`);
   } catch (error) {

@@ -246,7 +246,7 @@ export function auditExitCode(
 /** Longest finding table the step summary carries; the JSON has all of it. */
 const SUMMARY_ROWS = 50;
 
-const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+const cell = (text: string) => text.replace(/[\\|]/g, '\\$&').replace(/\s+/g, ' ').trim();
 
 /** A markdown summary for a CI step summary. The JSON report is the full record. */
 export function summarizeAuditReport(report: AuditReport): string {

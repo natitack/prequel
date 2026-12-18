@@ -205,13 +205,12 @@ describe('worktree-init says how a run went', () => {
       'bash',
       [
         '-c',
-        'exec 9>"$1"; flock 9; echo "running deps" >"$2"; WORKTREE_INIT_LOCK_WAIT_S=1 bash "$3"; echo "code=$?"',
+        'exec 9>"$1"; flock 9; echo "running deps" >"$2"; WORKTREE_INIT_LOCK_WAIT_S=1 bash "$SCRIPT"; echo "code=$?"',
         '_',
         join(stateDir, `${lock}.lock`),
         join(stateDir, 'lock-held.status'),
-        SCRIPT,
       ],
-      { cwd: wt, encoding: 'utf8', env: spawnEnv }
+      { cwd: wt, encoding: 'utf8', env: { ...spawnEnv, SCRIPT } }
     );
     expect(holder.stdout).toContain('code=7');
     expect(readFileSync(join(stateDir, 'lock-held.status'), 'utf8').trim()).toBe('running deps');

@@ -236,14 +236,40 @@ export function redactEmail(email: string | null | undefined): string {
   return `${email[0]}***@${email.slice(at + 1)}`;
 }
 
-/** Narrower than RFC 5322, which would swallow whole sentences in free text. */
-const EMAIL_IN_TEXT_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const LOCAL_CHAR = /[A-Za-z0-9._%+-]/;
+const DOMAIN_CHAR = /[A-Za-z0-9.-]/;
+const LETTER = /[A-Za-z]/;
+
+/** Where the domain starting at `start` ends, after its last dot and two or more letters, or -1. */
+function domainEnd(text: string, start: number): number {
+  let end = start;
+  while (end < text.length && DOMAIN_CHAR.test(text[end])) end++;
+  let letters = 0;
+  for (let i = end - 1; i > start; i--) {
+    if (LETTER.test(text[i])) letters++;
+    else if (text[i] === '.' && letters >= 2) return i + 1 + letters;
+    else letters = 0;
+  }
+  return -1;
+}
 
 /**
  * Scrubs addresses from error messages at the producer, since stored messages persist.
- * `shapeErrorMessage` calls it, so one failure does not split into a group per user.
+ * Reads outward from each `@`: one pattern for the whole address is quadratic on hostile text.
+ * An address here is narrower than RFC 5322, which would swallow whole sentences in free text.
  */
 export function redactEmailsInText(text: string | null | undefined): string {
   if (text === null || text === undefined || text === '') return '';
-  return text.replace(EMAIL_IN_TEXT_RE, (match) => redactEmail(match));
+  let out = '';
+  let done = 0;
+  for (let at = text.indexOf('@'); at !== -1; at = text.indexOf('@', at + 1)) {
+    let start = at;
+    while (start > done && LOCAL_CHAR.test(text[start - 1])) start--;
+    if (start === at) continue;
+    const end = domainEnd(text, at + 1);
+    if (end === -1) continue;
+    out += text.slice(done, start) + redactEmail(text.slice(start, end));
+    done = end;
+  }
+  return out + text.slice(done);
 }

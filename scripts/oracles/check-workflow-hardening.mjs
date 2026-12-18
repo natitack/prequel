@@ -117,7 +117,7 @@ const AUTHORED =
   /github\.(head_ref|event\.(issue|pull_request|comment|review|review_comment|discussion|head_commit|workflow_run)\b[\w.[\]*]*\.(title|body|message|name|email|ref|label|head_branch|display_title))\b/;
 
 export function interpolatedFreeText(text) {
-  const names = freeTextDispatchInputs(text).map((n) => n.replace(/[-]/g, '\\-'));
+  const names = freeTextDispatchInputs(text).map((n) => n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'));
   const input = names.length
     ? new RegExp(`(^|[^\\w.])(github\\.event\\.)?inputs\\.(${names.join('|')})(?![\\w-])`)
     : null;

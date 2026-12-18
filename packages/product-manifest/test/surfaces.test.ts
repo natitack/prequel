@@ -83,7 +83,15 @@ describe('prefixedResourceName', () => {
     expect(prefixedResourceName('notes-app', 'acme-')).toBe('acme-notes-app');
   });
 
+  it('drops every trailing hyphen, in linear time', () => {
+    expect(prefixedResourceName('notes-app', 'acme---')).toBe('acme-notes-app');
+    const start = performance.now();
+    expect(prefixedResourceName('x', `a${'-'.repeat(100_000)}b`)).toMatch(/b-x$/);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   it('rejects a prefix that is not a lowercase slug', () => {
+    expect(() => prefixedResourceName('notes-app', '---')).toThrow(/lowercase slug/);
     expect(() => prefixedResourceName('notes-app', 'Acme')).toThrow(/lowercase slug/);
     expect(() => prefixedResourceName('notes-app', '123')).toThrow(/lowercase slug/);
     expect(() => prefixedResourceName('notes-app', 'bad_slug')).toThrow(/lowercase slug/);

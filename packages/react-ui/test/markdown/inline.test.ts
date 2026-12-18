@@ -79,6 +79,22 @@ describe('parseInline — links a model actually writes', () => {
     ]);
   });
 
+  it('hands back a mixed run of punctuation and unopened parentheses', () => {
+    expect(parseInline('https://a.com/x).),!')).toEqual([
+      link('https://a.com/x'),
+      { type: 'text', value: ').),!' },
+    ]);
+  });
+
+  it.each([
+    ['punctuation before a letter', `${'!'.repeat(100_000)}x`],
+    ['unopened parentheses', ')'.repeat(100_000)],
+  ])('reads a URL with a long run of %s in linear time', (_name, tail) => {
+    const start = performance.now();
+    parseInline(`https://a.com/${tail}`);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   it('links an angle-bracketed URL without its brackets', () => {
     expect(parseInline('<https://a.com/?q=1>')).toEqual([link('https://a.com/?q=1')]);
   });
