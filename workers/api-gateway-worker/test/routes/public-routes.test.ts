@@ -249,6 +249,24 @@ describe('POST /client-errors', () => {
     expect(lines[0]).not.toContain('someone@example.com');
   });
 
+  it('has a budget of its own, so crash reports never use up sign-in attempts', async () => {
+    const from = { 'cf-connecting-ip': '203.0.113.7', 'Content-Type': 'application/json' };
+    const send = (path: string, body: unknown) =>
+      notesFetch(`http://localhost${path}`, {
+        method: 'POST',
+        headers: from,
+        body: JSON.stringify(body),
+      });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const reports = await Promise.all(
+      Array.from({ length: 31 }, () => send('/client-errors', valid))
+    );
+    vi.restoreAllMocks();
+    expect(reports.filter((r) => r.status === 429)).toHaveLength(1);
+    const signIn = await send('/auth/sign-in/magic-link', { email: 'nobody@example.com' });
+    expect(signIn.status).not.toBe(429);
+  });
+
   it('accepts a well-formed report with no session at all', async () => {
     const response = await post(valid);
     // 204 with no body: a client learns nothing about whether its report was stored.

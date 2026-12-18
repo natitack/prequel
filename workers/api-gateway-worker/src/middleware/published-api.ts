@@ -2,12 +2,12 @@
  * A product's published API: public CORS, up through maintenance, and a rate limit on its prefix.
  * CORS is `*` with no credentials, so only an explicit `Authorization` header reaches it. Keep
  * `Access-Control-Allow-Credentials` absent: with it, `*` is a credentialed cross-origin read.
- * The limit is a dampener, not a quota: the KV increment fails open.
+ * The limit is a dampener, not a quota: it fails open.
  */
 import { cors } from 'hono/cors';
 import type { Context, MiddlewareHandler, Next } from 'hono';
 import { fnv1a32Hex } from '@workers/shared';
-import { createRateLimiter } from './rate-limiter.js';
+import { createRateLimiter, type RateLimitNamespace } from './rate-limiter.js';
 import type { ProductManifest } from '@workers/product-manifest';
 
 export function publishedApisOf(products: readonly ProductManifest[]) {
@@ -46,13 +46,14 @@ export function publicApiCors(apis: readonly DeclaredApi[]): MiddlewareHandler {
 export const isPublicCorsPath = (apis: readonly DeclaredApi[], path: string) =>
   publishedApiOf(apis, path)?.publicCors === true;
 
-export function publishedApiLimiter<E extends { RATE_LIMIT_KV: KVNamespace }>(
+export function publishedApiLimiter<E extends { RATE_LIMITER: RateLimitNamespace }>(
   apis: readonly DeclaredApi[]
 ): MiddlewareHandler<{ Bindings: E }> {
   const limiters = new Map(
     apis.map((api) => [
       api.prefix,
-      createRateLimiter((env: E) => env.RATE_LIMIT_KV, {
+      createRateLimiter((env: E) => env.RATE_LIMITER, {
+        name: `api:${api.product}`,
         limit: (c) =>
           bearerFingerprint(api.product, c.req.header('Authorization')) === null
             ? api.rateLimit.anonymous

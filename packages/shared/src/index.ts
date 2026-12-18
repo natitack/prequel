@@ -19,8 +19,6 @@ export {
   type ZodIssueErrorResponse,
 } from './utils/error-handling.js';
 
-export { FixedWorkersKVStore, type WorkersKVStoreOptions } from './utils/rate-limiter.js';
-
 export {
   applyApiWrapperMiddleware,
   createPathMatcher,

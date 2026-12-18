@@ -12,12 +12,6 @@
       "concern": "The operational control plane: maintenance kill-switches (maintenance:*) and feature-flag overrides (flag:*), written by `pnpm run maintenance`. Operator toggles only; user data is never here.",
       "boundBy": ["api-gateway-worker"],
       "envs": ["local", "staging", "production"]
-    },
-    {
-      "binding": "RATE_LIMIT_KV",
-      "concern": "Auth-endpoint rate-limit counters on a short window: derived and self-expiring.",
-      "boundBy": ["api-gateway-worker"],
-      "envs": ["local", "staging", "production"]
     }
   ]
 }

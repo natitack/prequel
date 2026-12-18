@@ -132,7 +132,6 @@ Operating it per product: [maintenance-mode.md](../product-manifest/docs/mainten
 
 | Export                                   | Purpose                                         |
 | ---------------------------------------- | ----------------------------------------------- |
-| `FixedWorkersKVStore`                    | Rate limiter KV store                           |
 | `redactEmail()` / `redactEmailsInText()` | `a***@example.com` for a log line               |
 | `redactSensitiveHeaders()`               | A header record with its secrets masked         |
 | `bindLogFields()`                        | Put a route's field on `request_complete`       |

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { env } from 'cloudflare:workers';
 import { Hono } from 'hono';
+import type { RateLimitNamespace } from '../../src/middleware/rate-limiter.js';
 import { maintenanceGate } from '@workers/shared';
 import { PRODUCTS, type ProductManifest } from '@workers/product-manifest';
 import {
@@ -26,7 +28,7 @@ const ACME = {
 } as ProductManifest;
 const APIS = publishedApisOf([ACME]);
 
-/** A KV namespace in a Map: enough for the limiter and the maintenance flag. */
+/** A KV namespace in a Map: enough for the maintenance flag. */
 function kv(entries: Record<string, string> = {}) {
   const data = new Map(Object.entries(entries));
   return {
@@ -45,7 +47,7 @@ function kv(entries: Record<string, string> = {}) {
   } as unknown as KVNamespace;
 }
 
-type Env = { RATE_LIMIT_KV: KVNamespace; CONTROL_KV: KVNamespace; ENVIRONMENT?: string };
+type Env = { RATE_LIMITER: RateLimitNamespace; CONTROL_KV: KVNamespace; ENVIRONMENT?: string };
 
 function app() {
   const a = new Hono<{ Bindings: Env }>();
@@ -76,45 +78,48 @@ describe('a published API, from the manifest', () => {
   });
 
   it('answers any origin without credentials under the prefix, and not beside it', async () => {
-    const env = { RATE_LIMIT_KV: kv(), CONTROL_KV: kv() };
+    const bindings = { RATE_LIMITER: env.RATE_LIMITER, CONTROL_KV: kv() };
     const a = app();
-    const inside = await call(a, env, '/acme/v2/things', {
+    const inside = await call(a, bindings, '/acme/v2/things', {
       headers: { Origin: 'https://third-party.example' },
     });
     expect(inside.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(inside.headers.get('Access-Control-Allow-Credentials')).toBeNull();
-    const beside = await call(a, env, '/acme/settings', {
+    const beside = await call(a, bindings, '/acme/settings', {
       headers: { Origin: 'https://third-party.example' },
     });
     expect(beside.headers.get('Access-Control-Allow-Origin')).toBeNull();
     // A prefix is a path segment, not a string prefix.
-    const lookalike = await call(a, env, '/acme/v2x', {
+    const lookalike = await call(a, bindings, '/acme/v2x', {
       headers: { Origin: 'https://third-party.example' },
     });
     expect(lookalike.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
   it('stays up through maintenance while the product’s other routes are down', async () => {
-    const env = { RATE_LIMIT_KV: kv(), CONTROL_KV: kv({ 'maintenance:acme:enabled': 'true' }) };
+    const bindings = {
+      RATE_LIMITER: env.RATE_LIMITER,
+      CONTROL_KV: kv({ 'maintenance:acme:enabled': 'true' }),
+    };
     const a = app();
-    expect((await call(a, env, '/acme/v2/things')).status).toBe(200);
-    expect((await call(a, env, '/acme/settings')).status).toBe(503);
+    expect((await call(a, bindings, '/acme/v2/things')).status).toBe(200);
+    expect((await call(a, bindings, '/acme/settings')).status).toBe(503);
   });
 
   it('limits the prefix, per token apart from per IP, and leaves other routes alone', async () => {
-    const env = { RATE_LIMIT_KV: kv(), CONTROL_KV: kv() };
+    const bindings = { RATE_LIMITER: env.RATE_LIMITER, CONTROL_KV: kv() };
     const a = app();
     const anon = () =>
-      call(a, env, '/acme/v2/things', { headers: { 'cf-connecting-ip': '1.2.3.4' } });
+      call(a, bindings, '/acme/v2/things', { headers: { 'cf-connecting-ip': '1.2.3.4' } });
     expect((await anon()).status).toBe(200);
     expect((await anon()).status).toBe(200);
     expect((await anon()).status).toBe(429);
     const token = () =>
-      call(a, env, '/acme/v2/things', { headers: { Authorization: 'Bearer tok_1' } });
+      call(a, bindings, '/acme/v2/things', { headers: { Authorization: 'Bearer tok_1' } });
     expect((await token()).status).toBe(200);
     expect((await token()).status).toBe(429);
     for (let i = 0; i < 5; i += 1) {
-      expect((await call(a, env, '/acme/settings')).status).toBe(200);
+      expect((await call(a, bindings, '/acme/settings')).status).toBe(200);
     }
   });
 });

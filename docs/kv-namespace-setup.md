@@ -19,7 +19,9 @@ it, in the pre-push gate and CI ([oracles.md](./oracles.md)).
 | ---------------- | ------------------------------------------------------------------------------------------- | ------------------ |
 | `PREFERENCES_KV` | User preferences (`prefs:*`): durable per-user data                                         | api-gateway-worker |
 | `CONTROL_KV`     | Control plane: the maintenance kill switches (`maintenance:*`) and feature flags (`flag:*`) | api-gateway-worker |
-| `RATE_LIMIT_KV`  | Auth-endpoint rate-limit counters                                                           | api-gateway-worker |
+
+Never count in KV: a Durable Object does, as for
+[rate limits](../workers/api-gateway-worker/README.md#durable-objects).
 
 Products share these namespaces and isolate at the key level, such as each product's
 `maintenanceFlagKey`. The gateway is one trust boundary that binds every product, so a namespace per
