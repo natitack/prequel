@@ -78,6 +78,7 @@ violated. Read both halves before changing that workspace. Overflow lives in `<w
 | Understand security          | [SECURITY.md](SECURITY.md)                                   | [agent-safety.md](docs/agent-safety.md)                             |
 | Find all docs                | [docs/README.md](docs/README.md)                             | -                                                                   |
 | Open the devcontainer        | Open this folder in Zed or VS Code (**Reopen in Container**) | [docs/devcontainer.md](docs/devcontainer.md), [zed.md](docs/zed.md) |
+| Spawn / clone a new repo     | [README.md](README.md#start-a-project-from-prequel)          | `node scripts/dev/project-init.mjs --slug <name> --port-offset <n>` |
 
 ## Anti-patterns
 
