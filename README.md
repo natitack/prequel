@@ -54,10 +54,10 @@ cd my-app
 pnpm run project:init -- --slug my-app --port-offset 10
 ```
 
-`project:init` rebrands the package and dev container, shifts all three host-published ports so
-containers run side by side, and sets `PROJECT_PREFIX` to isolate your Cloudflare workers and D1
-databases on a shared account. Add `--interview` on short-lived repos to remove nightly cron and
-Dependabot workflows.
+`project:init` rebrands the repo, shifts host ports, and sets `PROJECT_PREFIX`. Run **before**
+opening in an editor (to avoid colliding with `prequel`); without `pnpm`, use
+`node scripts/dev/project-init.mjs --slug my-app --port-offset 10 --no-regen` then `pnpm run setup`
+inside. `--interview` drops nightly/Dependabot workflows.
 
 ### Option B — Shared-history clone (for long-lived repos tracking upstream updates)
 
