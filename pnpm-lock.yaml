@@ -446,16 +446,16 @@ importers:
     dependencies:
       '@hono/zod-openapi':
         specifier: ^1.6.4
-        version: 1.6.4(hono@4.13.24)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.3)(zod@4.6.7)
       '@hono/zod-validator':
         specifier: ^0.9.1
-        version: 0.9.1(hono@4.13.24)(zod@4.6.7)
+        version: 0.9.1(hono@5.0.3)(zod@4.6.7)
       '@scalar/hono-api-reference':
         specifier: ^0.12.31
-        version: 0.12.31(hono@4.13.24)
+        version: 0.12.31(hono@5.0.3)
       hono:
-        specifier: ^4.13.16
-        version: 4.13.24
+        specifier: ^5.0.3
+        version: 5.0.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -501,8 +501,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       hono:
-        specifier: ^4.13.16
-        version: 4.13.24
+        specifier: ^5.0.3
+        version: 5.0.3
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261211.1
@@ -566,7 +566,7 @@ importers:
         version: 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.2.16)(kysely@0.29.4)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-auth@1.7.30(@opentelemetry/api@1.9.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)
       '@hono/zod-validator':
         specifier: ^0.9.1
-        version: 0.9.1(hono@4.13.24)(zod@4.6.7)
+        version: 0.9.1(hono@5.0.3)(zod@4.6.7)
       '@workers/product-manifest':
         specifier: workspace:*
         version: link:../../packages/product-manifest
@@ -577,11 +577,11 @@ importers:
         specifier: 1.7.30
         version: 1.7.30(@opentelemetry/api@1.9.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
       hono:
-        specifier: ^4.13.16
-        version: 4.13.24
+        specifier: ^5.0.3
+        version: 5.0.3
       hono-rate-limiter:
         specifier: ^0.5.4
-        version: 0.5.4(hono@4.13.24)(unstorage@1.17.3)
+        version: 0.5.4(hono@5.0.3)(unstorage@1.17.3)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -715,13 +715,13 @@ importers:
     dependencies:
       '@hono/zod-validator':
         specifier: ^0.9.1
-        version: 0.9.1(hono@4.13.24)(zod@4.6.7)
+        version: 0.9.1(hono@5.0.3)(zod@4.6.7)
       '@workers/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       hono:
-        specifier: ^4.13.16
-        version: 4.13.24
+        specifier: ^5.0.3
+        version: 5.0.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -3614,6 +3614,10 @@ packages:
     resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
     engines: {node: '>=16.9.0'}
 
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
+
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
 
@@ -5575,17 +5579,17 @@ snapshots:
     dependencies:
       hono: 4.13.24
 
-  '@hono/zod-openapi@1.6.4(hono@4.13.24)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@5.0.3)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@4.13.24)(zod@4.6.7)
-      hono: 4.13.24
+      '@hono/zod-validator': 0.9.1(hono@5.0.3)(zod@4.6.7)
+      hono: 5.0.3
       openapi3-ts: 4.6.1
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@4.13.24)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.3)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.24
+      hono: 5.0.3
       zod: 4.6.7
 
   '@humanfs/core@0.19.2':
@@ -6182,10 +6186,10 @@ snapshots:
 
   '@scalar/helpers@0.21.2': {}
 
-  '@scalar/hono-api-reference@0.12.31(hono@4.13.24)':
+  '@scalar/hono-api-reference@0.12.31(hono@5.0.3)':
     dependencies:
       '@scalar/client-side-rendering': 0.4.30
-      hono: 4.13.24
+      hono: 5.0.3
 
   '@scalar/schemas@0.24.0':
     dependencies:
@@ -7475,13 +7479,15 @@ snapshots:
     dependencies:
       hermes-estree: 0.25.1
 
-  hono-rate-limiter@0.5.4(hono@4.13.24)(unstorage@1.17.3):
+  hono-rate-limiter@0.5.4(hono@5.0.3)(unstorage@1.17.3):
     dependencies:
-      hono: 4.13.24
+      hono: 5.0.3
     optionalDependencies:
       unstorage: 1.17.3
 
   hono@4.13.24: {}
+
+  hono@5.0.3: {}
 
   hookified@1.15.1: {}
 
