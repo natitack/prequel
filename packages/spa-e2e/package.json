@@ -8,7 +8,7 @@
     ".": "./src/index.mjs"
   },
   "dependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "playwright-bdd": "^9.2.1"
   },
   "scripts": {
