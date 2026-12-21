@@ -18,7 +18,7 @@
     "@fontsource-variable/ibm-plex-sans": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@workers/react-ui": "workspace:*",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.91.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
@@ -33,7 +33,7 @@
     "@workers/ui-inspector": "workspace:*",
     "happy-dom": "^21.0.4",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.4.2",
+    "vite": "^8.4.3",
     "vitest": "~5.1.2"
   }
 }

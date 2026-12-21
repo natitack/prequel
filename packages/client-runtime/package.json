@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@workers/react-ui": "workspace:*",
-    "lucide-react": "^1.89.0"
+    "lucide-react": "^1.91.0"
   },
   "peerDependencies": {
     "@better-auth/passkey": "1.7.30",
