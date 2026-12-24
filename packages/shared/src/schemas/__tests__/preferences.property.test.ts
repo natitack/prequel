@@ -11,8 +11,8 @@ import {
 
 describe('Preferences Schemas — Property-Based Tests', () => {
   describe('themePreferencesSchema — legacy migration', () => {
-    it('migrates vibrant (number) to lightness within [59, 95]', () => {
-      fc.assert(
+    it('migrates vibrant (number) to lightness within [59, 95]', async () => {
+      await fc.assert(
         fc.property(
           fc.integer({ min: 0, max: 100 }),
           fc.constantFrom('light', 'dark', 'system'),
@@ -52,8 +52,8 @@ describe('Preferences Schemas — Property-Based Tests', () => {
       expect(result.lightness).toBe(59);
     });
 
-    it('preserves lightness when vibrant is absent', () => {
-      fc.assert(
+    it('preserves lightness when vibrant is absent', async () => {
+      await fc.assert(
         fc.property(
           fc.integer({ min: 0, max: 100 }),
           fc.constantFrom('light', 'dark', 'system'),
@@ -70,8 +70,8 @@ describe('Preferences Schemas — Property-Based Tests', () => {
       );
     });
 
-    it('does not migrate when both vibrant and lightness are present', () => {
-      fc.assert(
+    it('does not migrate when both vibrant and lightness are present', async () => {
+      await fc.assert(
         fc.property(
           fc.integer({ min: 0, max: 100 }),
           fc.integer({ min: 0, max: 100 }),
@@ -99,8 +99,8 @@ describe('Preferences Schemas — Property-Based Tests', () => {
       harmony: fc.constantFrom('tetradic', 'triadic', 'split-complementary', 'complementary'),
     });
 
-    it('accepts all values within valid ranges', () => {
-      fc.assert(
+    it('accepts all values within valid ranges', async () => {
+      await fc.assert(
         fc.property(validThemeArb, (theme) => {
           const result = themePreferencesSchema.parse(theme);
           expect(result.mode).toBe(theme.mode);
@@ -111,8 +111,8 @@ describe('Preferences Schemas — Property-Based Tests', () => {
       );
     });
 
-    it('rejects primaryHue outside [0, 360]', () => {
-      fc.assert(
+    it('rejects primaryHue outside [0, 360]', async () => {
+      await fc.assert(
         fc.property(
           fc.oneof(fc.integer({ min: 361, max: 10000 }), fc.integer({ min: -10000, max: -1 })),
           (hue) => {
@@ -168,16 +168,16 @@ describe('Preferences Schemas — Property-Based Tests', () => {
   });
 
   describe('themeModeSchema', () => {
-    it('accepts exactly the three valid modes', () => {
-      fc.assert(
+    it('accepts exactly the three valid modes', async () => {
+      await fc.assert(
         fc.property(fc.constantFrom('light', 'dark', 'system'), (mode) => {
           expect(themeModeSchema.parse(mode)).toBe(mode);
         })
       );
     });
 
-    it('rejects arbitrary strings', () => {
-      fc.assert(
+    it('rejects arbitrary strings', async () => {
+      await fc.assert(
         fc.property(
           fc.string({ minLength: 1 }).filter((s) => !['light', 'dark', 'system'].includes(s)),
           (mode) => {
@@ -191,16 +191,16 @@ describe('Preferences Schemas — Property-Based Tests', () => {
   describe('colorHarmonySchema', () => {
     const validHarmonies = ['tetradic', 'triadic', 'split-complementary', 'complementary'];
 
-    it('accepts all valid harmonies', () => {
-      fc.assert(
+    it('accepts all valid harmonies', async () => {
+      await fc.assert(
         fc.property(fc.constantFrom(...validHarmonies), (harmony) => {
           expect(colorHarmonySchema.parse(harmony)).toBe(harmony);
         })
       );
     });
 
-    it('rejects invalid harmonies', () => {
-      fc.assert(
+    it('rejects invalid harmonies', async () => {
+      await fc.assert(
         fc.property(
           fc.string({ minLength: 1 }).filter((s) => !validHarmonies.includes(s)),
           (harmony) => {
@@ -217,7 +217,7 @@ describe('Preferences Schemas — Property-Based Tests', () => {
       expect(result).toEqual(DEFAULT_PREFERENCES);
     });
 
-    it('round-trips arbitrary valid preferences', () => {
+    it('round-trips arbitrary valid preferences', async () => {
       const prefsArb = fc.record({
         version: fc.constant(2 as const),
         theme: fc.record({
@@ -229,7 +229,7 @@ describe('Preferences Schemas — Property-Based Tests', () => {
         }),
       });
 
-      fc.assert(
+      await fc.assert(
         fc.property(prefsArb, (prefs) => {
           const parsed = userPreferencesSchema.parse(prefs);
           expect(parsed.version).toBe(2);

@@ -18,13 +18,13 @@ describe('redactEmailsInText', () => {
     expect(redactEmailsInText(text)).toBe(expected);
   });
 
-  it('agrees with the address pattern on any short text', () => {
+  it('agrees with the address pattern on any short text', async () => {
     const text = fc
       .array(fc.constantFrom('a', 'Z', '7', '.', '@', '-', '_', '%', '+', ' ', 'é', 'co'), {
         maxLength: 24,
       })
       .map((parts) => parts.join(''));
-    fc.assert(
+    await fc.assert(
       fc.property(text, (value) => {
         expect(redactEmailsInText(value)).toBe(value.replace(ADDRESS, (m) => redactEmail(m)));
       }),
