@@ -23,8 +23,8 @@ const channels = (hex: string) =>
 
 describe('the OKLCH engine, as properties', () => {
   // Exact: the worst channel delta measured over the cube was 0, so a tolerance would hide one.
-  it('round-trips any sRGB colour through OKLCH without moving a channel', () => {
-    fc.assert(
+  it('round-trips any sRGB colour through OKLCH without moving a channel', async () => {
+    await fc.assert(
       fc.property(byte(), byte(), byte(), (r, g, b) => {
         const original = toHex(r, g, b);
         const { l, c, h } = hexToOklch(original);
@@ -34,8 +34,8 @@ describe('the OKLCH engine, as properties', () => {
     );
   });
 
-  it('reads a three-digit hex as the six-digit one it abbreviates', () => {
-    fc.assert(
+  it('reads a three-digit hex as the six-digit one it abbreviates', async () => {
+    await fc.assert(
       fc.property(fc.array(nibble(), { minLength: 3, maxLength: 3 }), (nibbles) => {
         const short = nibbles.map((n) => n.toString(16)).join('');
         const long = short
@@ -48,8 +48,8 @@ describe('the OKLCH engine, as properties', () => {
     );
   });
 
-  it('treats hue as periodic, so a turn either way is the same colour', () => {
-    fc.assert(
+  it('treats hue as periodic, so a turn either way is the same colour', async () => {
+    await fc.assert(
       fc.property(
         lightness(),
         chroma(),
@@ -64,8 +64,8 @@ describe('the OKLCH engine, as properties', () => {
   });
 
   // Total because the chroma search is: a chroma sRGB cannot hold is reduced until it can.
-  it('answers every input with a six-digit lowercase hex, in gamut', () => {
-    fc.assert(
+  it('answers every input with a six-digit lowercase hex, in gamut', async () => {
+    await fc.assert(
       fc.property(lightness(), chroma(), hue(), (l, c, h) => {
         const hex = oklchToHex(l, c, h);
         expect(hex).toMatch(HEX);
@@ -79,8 +79,8 @@ describe('the OKLCH engine, as properties', () => {
   });
 
   // A mapping, not a clamp: 3° is the 2.094° worst drift measured, plus the search's last step.
-  it('reduces chroma to reach sRGB, and keeps the hue it was asked for', () => {
-    fc.assert(
+  it('reduces chroma to reach sRGB, and keeps the hue it was asked for', async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.2, max: 0.8, noNaN: true }),
         fc.double({ min: 0.3, max: 0.5, noNaN: true }),
@@ -98,8 +98,8 @@ describe('the OKLCH engine, as properties', () => {
   });
 
   // Channels round independently, so grey is within one 8-bit step rather than exactly equal.
-  it('ignores hue entirely when chroma is zero, and answers a neutral grey', () => {
-    fc.assert(
+  it('ignores hue entirely when chroma is zero, and answers a neutral grey', async () => {
+    await fc.assert(
       fc.property(lightness(), hue(), hue(), (l, h1, h2) => {
         const hex = oklchToHex(l, 0, h1);
         expect(oklchToHex(l, 0, h2)).toBe(hex);
@@ -112,20 +112,23 @@ describe('the OKLCH engine, as properties', () => {
   });
 
   // The modes run opposite ways: a light scale darkens as it goes, a dark one lightens.
-  it.each(['light', 'dark'] as const)('orders a %s scale by luminance, step by step', (mode) => {
-    fc.assert(
-      fc.property(hue(), (h) => {
-        const luminance = Array.from({ length: 12 }, (_, step) =>
-          hexToLuminance(computeStepHex(h, mode, step))
-        );
-        for (let step = 1; step < luminance.length; step += 1) {
-          const previous = luminance[step - 1];
-          const current = luminance[step];
-          if (mode === 'light') expect(current).toBeLessThanOrEqual(previous + 1e-9);
-          else expect(current).toBeGreaterThanOrEqual(previous - 1e-9);
-        }
-      }),
-      { numRuns: 200 }
-    );
-  });
+  it.each(['light', 'dark'] as const)(
+    'orders a %s scale by luminance, step by step',
+    async (mode) => {
+      await fc.assert(
+        fc.property(hue(), (h) => {
+          const luminance = Array.from({ length: 12 }, (_, step) =>
+            hexToLuminance(computeStepHex(h, mode, step))
+          );
+          for (let step = 1; step < luminance.length; step += 1) {
+            const previous = luminance[step - 1];
+            const current = luminance[step];
+            if (mode === 'light') expect(current).toBeLessThanOrEqual(previous + 1e-9);
+            else expect(current).toBeGreaterThanOrEqual(previous - 1e-9);
+          }
+        }),
+        { numRuns: 200 }
+      );
+    }
+  );
 });
