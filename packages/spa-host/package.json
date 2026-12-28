@@ -21,7 +21,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261211.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/coverage-v8": "^5.1.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@workers/shared": "workspace:*",
-    "hono": "^5.0.3"
+    "hono": "^5.0.4"
   },
   "peerDependencies": {
     "vitest": "~5.1.2"

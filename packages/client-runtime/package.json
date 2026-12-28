@@ -24,11 +24,11 @@
   },
   "dependencies": {
     "@workers/react-ui": "workspace:*",
-    "lucide-react": "^1.91.0"
+    "lucide-react": "^1.94.0"
   },
   "peerDependencies": {
-    "@better-auth/passkey": "1.7.30",
-    "@tanstack/react-query": "^5.108.7",
+    "@better-auth/passkey": "1.7.31",
+    "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",
     "@testing-library/react": "^16.3.3",
     "better-auth": "1.7.30",
@@ -48,12 +48,12 @@
     }
   },
   "devDependencies": {
-    "@better-auth/passkey": "1.7.30",
-    "@tanstack/react-query": "^5.108.7",
+    "@better-auth/passkey": "1.7.31",
+    "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitejs/plugin-react": "^6.3.1",

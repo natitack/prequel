@@ -122,8 +122,8 @@
     "cf:login": "bash scripts/dev/cf-login.sh"
   },
   "devDependencies": {
-    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
-    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@agentclientprotocol/claude-agent-acp": "^0.118.1",
+    "@cloudflare/vitest-plugin": "^1.13.1",
     "@eslint-react/eslint-plugin": "^5.30.9",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
@@ -131,21 +131,21 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "knip": "^6.56.0",
-    "lint-staged": "^17.7.0",
+    "knip": "^6.57.0",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
     "sharp": "^0.35.6",
-    "syncpack": "^15.5.0",
-    "turbo": "^2.11.14",
+    "syncpack": "^15.6.0",
+    "turbo": "^2.11.17",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   },
   "packageManager": "pnpm@12.9.1",
   "engines": {
     "node": ">=24.11.0"
   },
   "dependencies": {
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.1"
   },
   "lint-staged": {
     "*.{ts,tsx,mjs}": [
