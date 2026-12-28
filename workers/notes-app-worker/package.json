@@ -32,7 +32,7 @@
     "@workers/react-ui": "workspace:*",
     "@workers/shared": "workspace:*",
     "@workers/spa-host": "workspace:*",
-    "better-auth": "1.7.30",
+    "better-auth": "1.7.31",
     "lucide-react": "^1.91.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
