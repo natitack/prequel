@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@playwright/test": "^1.66.0",
-    "playwright-bdd": "^9.2.1"
+    "playwright-bdd": "^10.0.0"
   },
   "scripts": {
     "test": "vitest run"
